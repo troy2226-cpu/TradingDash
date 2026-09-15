@@ -1,4 +1,4 @@
-<!-- v20260906133558 -->
+<!-- v20260915215519 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,9 +6,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="version" content="20260906133558">
+<meta name="version" content="20260915215519">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>9/90 EMA Trading Dashboard v20260906133558</title>
+<title>9/90 EMA Trading Dashboard v20260915215519</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -874,7 +874,7 @@ async function importCSV(event){
 async function loadTrades(){
   setStatus('Loading...','loading');
   try{
-    const res=await fetch(API+'?order=date.asc,id.asc&select=*',{headers:HEADERS});
+    const res=await fetch(API+'?order=date.asc,id.asc&select=*&limit=10000',{headers:{...HEADERS,'Range':'0-9999','Range-Unit':'items'}});
     if(!res.ok) throw new Error(await res.text());
     trades=await res.json();
     trades=trades.map(t=>({...t,bought:parseFloat(t.bought)||0,sold:parseFloat(t.sold)||0,pnl:parseFloat(t.pnl)||0,pct:parseFloat(t.pct)||0,tdays:parseInt(t.tdays)||1}));
@@ -949,7 +949,7 @@ function fmtD(n){return (n>=0?'+':'-')+'$'+Math.abs(n).toLocaleString('en-US',{m
 function fmtAbs(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtPct(n){return (n>=0?'+':'')+n.toFixed(1)+'%';}
 
-function renderAll(){renderMetrics();renderTable();renderCalendar();renderProgress();renderStats();renderCharts();}
+function renderAll(){renderMetrics();renderTable();renderCalendar();renderStats();renderCharts();}
 
 function renderMetrics(){
   const ft=filteredTrades();
@@ -1352,120 +1352,9 @@ function renderTodChart(){
 }
 
 function renderProgress(){
-  const ft=filteredTrades();
-  // balance/goal always uses ALL trades
-  const totalPnl=Math.round(trades.reduce((s,t)=>s+t.pnl,0)*100)/100;
-  const balance=START_BALANCE+totalPnl;
-  const gained=Math.max(0,balance-START_BALANCE);
-  const pct=Math.min(Math.round(gained/(GOAL-START_BALANCE)*100),100);
-  // goal tracker removed
-  // goal tracker removed
-  const weekMap={};
-  ft.forEach(t=>{
-    const d=new Date(t.date+'T12:00:00');
-    const jan1=new Date(d.getFullYear(),0,1);
-    const wk=Math.ceil(((d-jan1)/86400000+jan1.getDay()+1)/7);
-    const key=d.getFullYear()+'-W'+String(wk).padStart(2,'0');
-    if(!weekMap[key]) weekMap[key]={pnl:0,trades:0,wins:0};
-    weekMap[key].pnl+=t.pnl;weekMap[key].trades++;
-    if(t.result==='W') weekMap[key].wins++;
-  });
-  // Build full week map
-  const weekTradesMap={};
-  ft.forEach(t=>{
-    const d=new Date(t.date+'T12:00:00');
-    const jan1=new Date(d.getFullYear(),0,1);
-    const wk=Math.ceil(((d-jan1)/86400000+jan1.getDay()+1)/7);
-    const key=d.getFullYear()+'-W'+String(wk).padStart(2,'0');
-    if(!weekTradesMap[key]) weekTradesMap[key]=[];
-    weekTradesMap[key].push(t);
-  });
-  const weeksSorted=Object.entries(weekMap).sort((a,b)=>a[0].localeCompare(b[0]));
-  document.getElementById('weekly-list').innerHTML=weeksSorted.length?weeksSorted.map(([k,v],wi)=>{
-    const wr=Math.round(v.wins/v.trades*100);
-    const p=Math.round(v.pnl*100)/100;
-    const wt=weekTradesMap[k]||[];
-    // Compute week stats
-    const wWins=wt.filter(t=>t.result==='W');
-    const wLosses=wt.filter(t=>t.result==='L');
-    const wBoughtW=wWins.reduce((s,t)=>s+t.bought,0);
-    const wSoldW=wWins.reduce((s,t)=>s+t.sold,0);
-    const wBoughtL=wLosses.reduce((s,t)=>s+t.bought,0);
-    const wSoldL=wLosses.reduce((s,t)=>s+t.sold,0);
-    const wWinPct=wWins.length&&wBoughtW?Math.round((wSoldW-wBoughtW)/wBoughtW*10000)/100:null;
-    const wLossPct=wLosses.length&&wBoughtL?Math.round((wSoldL-wBoughtL)/wBoughtL*10000)/100:null;
-    const wAvgPos=wt.length?Math.round((wBoughtW+wBoughtL)/wt.length*100)/100:null;
-    const wTotalPct=Math.round(p/(wBoughtW+wBoughtL||1)*10000)/100;
-    const wHolds=wt.filter(t=>t.hold&&!isNaN(parseFloat(t.hold))).map(t=>parseFloat(t.hold));
-    const wAvgHold=wHolds.length?Math.round(wHolds.reduce((s,v)=>s+v,0)/wHolds.length):null;
-    const wDays=[...new Set(wt.map(t=>t.date))].length;
-    const wTpd=wDays?Math.round(wt.length/wDays*10)/10:null;
-    function wc(v){return v!==null&&v!==undefined?(v>=0?'green':'red'):'';}
-    function wr2(lbl,val,cls){cls=cls||'';return '<div class="wstat-row"><span class="wlab">'+lbl+'</span><span class="wval '+cls+'">'+val+'</span></div>';}
-    const detail=
-      wr2('Trading days',wDays)+
-      wr2('# of trades',wt.length)+
-      wr2('Wins',wWins.length,'green')+
-      wr2('Losses',wLosses.length,wLosses.length>0?'red':'')+
-      wr2('Win %',wr+'%',wr>=50?'green':'red')+
-      wr2('Total P&L',fmtD(p),wc(p))+
-      wr2('P&L per trade',fmtD(Math.round(p/wt.length*100)/100),wc(p))+
-      (wTpd!==null?wr2('Trades per day',wTpd):'')+
-      wr2('Total win',wWins.length?fmtD(Math.round((wSoldW-wBoughtW)*100)/100):'—','green')+
-      wr2('Total loss',wLosses.length?fmtD(Math.round((wSoldL-wBoughtL)*100)/100):'—','red')+
-      (wWinPct!==null?wr2('Avg win %',fmtPct(wWinPct),'green'):'')+
-      (wLossPct!==null?wr2('Avg loss %',fmtPct(wLossPct),wc(wLossPct)):'')+
-      (wAvgPos!==null?wr2('Avg position',fmtAbs(wAvgPos)):'')+
-      (wAvgHold!==null?wr2('Avg hold',wAvgHold+' min'):'');
-    return `<div>
-      <div class="week-row week-expand" onclick="toggleWeek('wd-${wi}',this)" style="padding:10px 6px">
-        <span style="font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:6px"><span class="toggle-icon">▶</span>${k}</span>
-        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,Math.max(0,wr))}%;background:${p>=0?'var(--green-mid)':'var(--red)'}"></div></div>
-        <span style="font-size:12px;color:var(--text-secondary)">${v.trades} trades · ${wr}% WR</span>
-        <span style="font-size:13px;font-weight:600;color:${p>=0?'var(--green)':'var(--red)'};min-width:80px;text-align:right">${fmtD(p)}</span>
-      </div>
-      <div class="week-detail" id="wd-${wi}">${detail}</div>
-    </div>`;
-  }).join(''):'<div class="empty-state">No weekly data yet</div>';
-  let chtml='',runBal=START_BALANCE;
-  if(trades.length>0){ // compound always uses ALL trades
-    chtml+=`<tr><td colspan="5" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:8px 6px;background:var(--blue-bg);color:var(--blue)">— Actual trades (combined) —</td></tr>`;
-    trades.forEach((t,i)=>{
-      const startBal=runBal;
-      const endBal=Math.round((runBal+t.pnl)*100)/100;
-      const pnlColor=t.pnl>=0?'var(--green)':'var(--red)';
-      chtml+=`<tr style="${i%2===0?'background:var(--bg-secondary)':''}">
-        <td class="left" style="font-weight:500">Trade ${i+1} <span style="font-size:10px;font-weight:400;color:var(--text-secondary)">${t.date.slice(5)}</span></td>
-        <td>${fmtAbs(startBal)}</td><td>${fmtAbs(t.bought)}</td>
-        <td style="font-weight:600;color:${pnlColor}">${fmtD(t.pnl)}</td>
-        <td style="font-weight:700;color:${endBal>=GOAL?'var(--green)':pnlColor}">${fmtAbs(endBal)}</td>
-      </tr>`;
-      runBal=endBal;
-    });
-    if(runBal>=GOAL){
-      chtml+=`<tr><td colspan="5" style="text-align:center;color:var(--green);font-weight:700;padding:14px;background:var(--green-bg)">Goal reached!</td></tr>`;
-      document.getElementById('compound-tbody').innerHTML=chtml;return;
-    }
-  }
-  chtml+=`<tr><td colspan="5" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:8px 6px;background:var(--bg-tertiary);color:var(--text-secondary)">— Projected from ${fmtAbs(runBal)} —</td></tr>`;
-  let projNum=1;
-  while(runBal<GOAL&&projNum<=2000){
-    const gn=trades.length+projNum;
-    const size=gn===1?1500:Math.round(runBal*0.15);
-    const gain=Math.round(size*0.20);
-    const end=runBal+gain;
-    chtml+=`<tr style="${projNum%2===0?'background:var(--bg-secondary)':''}">
-      <td class="left" style="font-weight:500;color:var(--text-secondary)">Trade ${gn} <span style="font-size:10px;color:var(--text-hint)">proj</span></td>
-      <td style="color:var(--text-secondary)">${fmtAbs(runBal)}</td>
-      <td style="color:var(--text-secondary)">${fmtAbs(size)}</td>
-      <td style="color:var(--green)">+${fmtAbs(gain)}</td>
-      <td style="font-weight:600;color:${end>=GOAL?'var(--green)':'var(--text-primary)'}">${fmtAbs(end)}</td>
-    </tr>`;
-    runBal=end;
-    if(runBal>=GOAL){chtml+=`<tr><td colspan="5" style="text-align:center;color:var(--green);font-weight:700;padding:14px;background:var(--green-bg)">Goal of $200,000 reached on trade ${gn}!</td></tr>`;break;}
-    projNum++;
-  }
-  document.getElementById('compound-tbody').innerHTML=chtml;
+  // Goal tracker replaced with link to tracker.html - this is a no-op
+  var el = document.getElementById('goal-label');
+  if(!el) return; // elements removed, nothing to update
 }
 
 function renderStats(){
@@ -2137,7 +2026,7 @@ function renderTracker(){
 
 // Init tracker on load
 if(typeof loadTrackerData === "function") loadTrackerData();
-if(typeof initTracker === "function") initTracker();
+try{ if(typeof initTracker === "function") initTracker(); }catch(e){ console.error("Tracker init error:", e); }
 
 // ===== GOAL TRACKER SPREADSHEET =====
 const TRACKER_KEY = 'trading_tracker_v2';
@@ -2301,7 +2190,7 @@ function focusNext(rowKey){
 function initTracker(){ renderTracker(); }
 
 // Call on load
-setTimeout(function(){ if(typeof renderTracker==='function') renderTracker(); }, 200);
+setTimeout(function(){ try{ if(typeof renderTracker==='function') renderTracker(); }catch(e){ console.error("Tracker render error:", e); } }, 200);
 
 </script>
 </body>
