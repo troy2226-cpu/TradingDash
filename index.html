@@ -874,7 +874,7 @@ async function importCSV(event){
 async function loadTrades(){
   setStatus('Loading...','loading');
   try{
-    var res=await fetch(API+'?order=date.asc,id.asc&select=*&limit=10000',{headers:{...HEADERS,'Range':'0-9999','Range-Unit':'items'}});
+    var res=await fetch(API+'?order=date.asc,id.asc&select=*&limit=10000',{headers:{...HEADERS});
     if(!res.ok) throw new Error(await res.text());
     trades=await res.json();
     trades=trades.map(t=>({...t,bought:parseFloat(t.bought)||0,sold:parseFloat(t.sold)||0,pnl:parseFloat(t.pnl)||0,pct:parseFloat(t.pct)||0,tdays:parseInt(t.tdays)||1}));
