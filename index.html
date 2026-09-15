@@ -1,4 +1,4 @@
-<!-- v20260915215519 -->
+<!-- v20260915221944 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,9 +6,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="version" content="20260915215519">
+<meta name="version" content="20260915221944">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>9/90 EMA Trading Dashboard v20260915215519</title>
+<title>9/90 EMA Trading Dashboard v20260915221944</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -698,69 +698,69 @@ canvas{width:100%!important}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-var SUPABASE_URL='https://vdoclesxpvxdgkbuzspc.supabase.co';
-var SUPABASE_KEY='sb_publishable_VtqdvbcMEETlzmUPf9q1SA_rXwkP4_U';
-var API=SUPABASE_URL+'/rest/v1/trades';
-var WAPI=SUPABASE_URL+'/rest/v1/withdrawals';
-var JDAPI=SUPABASE_URL+'/rest/v1/journal_days';
-var JTAPI=SUPABASE_URL+'/rest/v1/journal_trades';
-var HEADERS={'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=representation'};
-var START_BALANCE=10000, GOAL=200000;
+const SUPABASE_URL='https://vdoclesxpvxdgkbuzspc.supabase.co';
+const SUPABASE_KEY='sb_publishable_VtqdvbcMEETlzmUPf9q1SA_rXwkP4_U';
+const API=SUPABASE_URL+'/rest/v1/trades';
+const WAPI=SUPABASE_URL+'/rest/v1/withdrawals';
+const JDAPI=SUPABASE_URL+'/rest/v1/journal_days';
+const JTAPI=SUPABASE_URL+'/rest/v1/journal_trades';
+const HEADERS={'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=representation'};
+const START_BALANCE=10000, GOAL=200000;
 let trades=[], withdrawals=[], journalDays=[], journalTrades=[], calYear, calMonth, chartRange=30, activeFilter='combined';
 let dateFrom=null, dateTo=null;
 let jCalYear, jCalMonth, jSelectedDate=null;
-var jNow=new Date();
+const jNow=new Date();
 jCalYear=jNow.getFullYear(); jCalMonth=jNow.getMonth();
 let balanceChartInst=null, dowChartInst=null, todChartInst=null, distChartInst=null;
-var now=new Date();
+const now=new Date();
 calYear=now.getFullYear(); calMonth=now.getMonth();
 document.getElementById('header-date').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 document.getElementById('f-date').value=now.toISOString().slice(0,10);
 
-function setStatus(msg,cls){var el=document.getElementById('sync-status');el.textContent=msg;el.className=cls||'';}
+function setStatus(msg,cls){const el=document.getElementById('sync-status');el.textContent=msg;el.className=cls||'';}
 
 
 async function importCSV(event){
-  var file = event.target.files[0];
+  const file = event.target.files[0];
   if(!file) return;
-  var statusEl = document.getElementById('import-status');
+  const statusEl = document.getElementById('import-status');
   statusEl.textContent = 'Reading file...';
   statusEl.style.color = 'var(--blue)';
 
-  var text = await file.text();
-  var lines = text.split('\n').filter(l=>l.trim());
+  const text = await file.text();
+  const lines = text.split('\n').filter(l=>l.trim());
 
   // Parse rows
-  var rows = [];
+  const rows = [];
   for(let i=1;i<lines.length;i++){
-    var cols = lines[i].split(',');
+    const cols = lines[i].split(',');
     if(cols.length < 4) continue;
-    var date = cols[0].trim();
-    var time = cols[1].trim();
-    var desc = cols[2].trim();
-    var amount = parseFloat(cols[3].replace(/,/g,''));
-    var strategy = (cols[4]||'').trim();
+    const date = cols[0].trim();
+    const time = cols[1].trim();
+    const desc = cols[2].trim();
+    const amount = parseFloat(cols[3].replace(/,/g,''));
+    const strategy = (cols[4]||'').trim();
     if(!date||!time||!desc||isNaN(amount)) continue;
     if(!desc.startsWith('BOT') && !desc.startsWith('SOLD')) continue;
-    var action = desc.startsWith('BOT') ? 'BOT' : 'SOLD';
-    var qtyMatch = desc.match(/(BOT|SOLD)\s+[+-]?(\d+)/);
-    var qty = qtyMatch ? parseInt(qtyMatch[2]) : 1;
-    var contractMatch = desc.match(/(BOT|SOLD)\s+[+-]?\d+\s+(.+?)(?:\s+@)/);
+    const action = desc.startsWith('BOT') ? 'BOT' : 'SOLD';
+    const qtyMatch = desc.match(/(BOT|SOLD)\s+[+-]?(\d+)/);
+    const qty = qtyMatch ? parseInt(qtyMatch[2]) : 1;
+    const contractMatch = desc.match(/(BOT|SOLD)\s+[+-]?\d+\s+(.+?)(?:\s+@)/);
     let contract = contractMatch ? contractMatch[2].trim() : desc.substring(0,50);
     contract = contract.replace(/100\s*\(Weeklys\)\s*/g,'').trim();
-    var stratRaw = strategy.toLowerCase().replace(/\s/g,'');
-    var strat = (stratRaw.includes('590')||stratRaw.includes('5/90')) ? '5/90 Cross' : 'Other';
+    const stratRaw = strategy.toLowerCase().replace(/\s/g,'');
+    const strat = (stratRaw.includes('590')||stratRaw.includes('5/90')) ? '5/90 Cross' : 'Other';
     rows.push({date,time,action,qty,contract,amount,strat});
   }
 
   statusEl.textContent = `Parsed ${rows.length} transactions, matching trades...`;
 
   // Match trades
-  var openTrades = {};
-  var completed = [];
+  const openTrades = {};
+  const completed = [];
 
   rows.forEach(r=>{
-    var key = r.contract;
+    const key = r.contract;
     if(r.action==='BOT'){
       if(!openTrades[key]||openTrades[key].qty===0){
         openTrades[key]={qty:r.qty,bought:Math.abs(r.amount),sold:0,openTime:r.time,openDate:r.date,strategy:r.strat,closeTime:r.time};
@@ -770,28 +770,28 @@ async function importCSV(event){
       }
     } else if(r.action==='SOLD'){
       if(!openTrades[key]||openTrades[key].qty===0) return;
-      var pos = openTrades[key];
+      const pos = openTrades[key];
       pos.qty -= r.qty;
       pos.sold += r.amount;
       pos.closeTime = r.time;
       if(pos.qty<=0){
-        var bought = Math.round(pos.bought*100)/100;
-        var sold = Math.round(pos.sold*100)/100;
-        var pnl = Math.round((sold-bought)*100)/100;
-        var pct = bought ? Math.round(pnl/bought*10000)/100 : 0;
-        var result = pnl>=0 ? 'W' : 'L';
+        const bought = Math.round(pos.bought*100)/100;
+        const sold = Math.round(pos.sold*100)/100;
+        const pnl = Math.round((sold-bought)*100)/100;
+        const pct = bought ? Math.round(pnl/bought*10000)/100 : 0;
+        const result = pnl>=0 ? 'W' : 'L';
         // Parse date
         let dateFmt = pos.openDate;
         try {
-          var parts = pos.openDate.split('/');
-          var yr = parts[2].length===2 ? '20'+parts[2] : parts[2];
+          const parts = pos.openDate.split('/');
+          const yr = parts[2].length===2 ? '20'+parts[2] : parts[2];
           dateFmt = yr+'-'+parts[0].padStart(2,'0')+'-'+parts[1].padStart(2,'0');
         } catch(e){}
         // Hold time
         let holdMins = 0;
         try {
-          var t1 = pos.openTime.split(':').map(Number);
-          var t2 = pos.closeTime.split(':').map(Number);
+          const t1 = pos.openTime.split(':').map(Number);
+          const t2 = pos.closeTime.split(':').map(Number);
           holdMins = Math.max(0, (t2[0]*60+t2[1]) - (t1[0]*60+t1[1]));
         } catch(e){}
         completed.push({
@@ -812,19 +812,19 @@ async function importCSV(event){
   // Add expired worthless - any remaining open positions
   Object.entries(openTrades).forEach(([key,pos])=>{
     if(pos.qty>0){
-      var bought = Math.round(pos.bought*100)/100;
-      var sold = Math.round((pos.sold||0)*100)/100;
-      var pnl = Math.round((sold-bought)*100)/100;
-      var pct = bought ? Math.round(pnl/bought*10000)/100 : 0;
+      const bought = Math.round(pos.bought*100)/100;
+      const sold = Math.round((pos.sold||0)*100)/100;
+      const pnl = Math.round((sold-bought)*100)/100;
+      const pct = bought ? Math.round(pnl/bought*10000)/100 : 0;
       let dateFmt = pos.openDate;
       try {
-        var parts = pos.openDate.split('/');
-        var yr = parts[2].length===2 ? '20'+parts[2] : parts[2];
+        const parts = pos.openDate.split('/');
+        const yr = parts[2].length===2 ? '20'+parts[2] : parts[2];
         dateFmt = yr+'-'+parts[0].padStart(2,'0')+'-'+parts[1].padStart(2,'0');
       } catch(e){}
       let holdMins = 0;
       try {
-        var t1 = pos.openTime.split(':').map(Number);
+        const t1 = pos.openTime.split(':').map(Number);
         holdMins = Math.max(0, (16*60) - (t1[0]*60+t1[1]));
       } catch(e){}
       completed.push({
@@ -846,21 +846,21 @@ async function importCSV(event){
 
   // Upload in batches
   let success=0, errors=0, skipped=0;
-  for(var trade of completed){
+  for(const trade of completed){
     try{
-      var res = await fetch(API, {method:'POST', headers:HEADERS, body:JSON.stringify(trade)});
+      const res = await fetch(API, {method:'POST', headers:HEADERS, body:JSON.stringify(trade)});
       if(res.ok || res.status===201){ success++; }
       else {
-        var txt = await res.text();
+        const txt = await res.text();
         if(txt.includes('23505')){ skipped++; } // duplicate, skip
         else { errors++; console.error('Upload error:', txt); }
       }
     } catch(e){ errors++; console.error(e); }
   }
 
-  var wins = completed.filter(t=>t.result==='W').length;
-  var losses = completed.filter(t=>t.result==='L').length;
-  var totalPnl = Math.round(completed.reduce((s,t)=>s+t.pnl,0)*100)/100;
+  const wins = completed.filter(t=>t.result==='W').length;
+  const losses = completed.filter(t=>t.result==='L').length;
+  const totalPnl = Math.round(completed.reduce((s,t)=>s+t.pnl,0)*100)/100;
 
   statusEl.style.color = errors>0 ? 'var(--red)' : 'var(--green)';
   statusEl.textContent = `✓ Imported ${success} trades (${wins}W / ${losses}L, P&L: ${fmtD(totalPnl)})${skipped>0?' · '+skipped+' duplicates skipped':''}${errors>0?' · '+errors+' errors':''}. Reloading...`;
@@ -874,14 +874,14 @@ async function importCSV(event){
 async function loadTrades(){
   setStatus('Loading...','loading');
   try{
-    var res=await fetch(API+'?order=date.asc,id.asc&select=*&limit=10000',{headers:{...HEADERS});
+    const res=await fetch(API+'?order=date.asc,id.asc&select=*&limit=10000',{headers:{...HEADERS,'Range':'0-9999','Range-Unit':'items'}});
     if(!res.ok) throw new Error(await res.text());
     trades=await res.json();
     trades=trades.map(t=>({...t,bought:parseFloat(t.bought)||0,sold:parseFloat(t.sold)||0,pnl:parseFloat(t.pnl)||0,pct:parseFloat(t.pct)||0,tdays:parseInt(t.tdays)||1}));
     // load withdrawals too
-    var wres=await fetch(WAPI+'?order=date.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
+    const wres=await fetch(WAPI+'?order=date.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
     if(wres.ok){
-      var wdata=await wres.json();
+      const wdata=await wres.json();
       withdrawals=wdata.map(w=>({...w,amount:Number(w.amount)||0})); console.log('First withdraw amount:', withdrawals[0]?.amount, typeof withdrawals[0]?.amount);
       console.log('Withdrawals loaded:', withdrawals.length, withdrawals);
     } else {
@@ -889,9 +889,9 @@ async function loadTrades(){
     }
     // load journal data
     try{
-      var jdr=await fetch(JDAPI+'?select=*',{headers:{...HEADERS,'Prefer':''}});
+      const jdr=await fetch(JDAPI+'?select=*',{headers:{...HEADERS,'Prefer':''}});
       if(jdr.ok) journalDays=await jdr.json();
-      var jtr=await fetch(JTAPI+'?order=entry_time.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
+      const jtr=await fetch(JTAPI+'?order=entry_time.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
       if(jtr.ok) journalTrades=await jtr.json();
     }catch(e){console.error('Journal load error',e);}
     setStatus('Synced ✓','ok');
@@ -901,24 +901,24 @@ async function loadTrades(){
 }
 
 async function addTrade(){
-  var date=document.getElementById('f-date').value;
-  var time=document.getElementById('f-time').value;
-  var hold=document.getElementById('f-hold').value;
-  var tdays=parseInt(document.getElementById('f-tdays').value)||1;
-  var result=document.getElementById('f-result').value;
-  var bought=parseFloat(document.getElementById('f-bought').value);
-  var sold=parseFloat(document.getElementById('f-sold').value);
-  var tp=document.getElementById('f-tp').value;
+  const date=document.getElementById('f-date').value;
+  const time=document.getElementById('f-time').value;
+  const hold=document.getElementById('f-hold').value;
+  const tdays=parseInt(document.getElementById('f-tdays').value)||1;
+  const result=document.getElementById('f-result').value;
+  const bought=parseFloat(document.getElementById('f-bought').value);
+  const sold=parseFloat(document.getElementById('f-sold').value);
+  const tp=document.getElementById('f-tp').value;
   if(!date||isNaN(bought)||isNaN(sold)){alert('Please fill in date, bought for, and sold for.');return;}
-  var pnl=Math.round((sold-bought)*100)/100;
-  var pct=bought!==0?Math.round((pnl/bought)*10000)/100:0;
-  var strategy=tp;
-  var trade={id:Date.now(),date,time,hold,tdays,result,bought,sold,pnl,pct,tp,strategy};
-  var btn=document.getElementById('add-btn');
+  const pnl=Math.round((sold-bought)*100)/100;
+  const pct=bought!==0?Math.round((pnl/bought)*10000)/100:0;
+  const strategy=tp;
+  const trade={id:Date.now(),date,time,hold,tdays,result,bought,sold,pnl,pct,tp,strategy};
+  const btn=document.getElementById('add-btn');
   btn.textContent='Saving...';btn.disabled=true;
   setStatus('Saving...','loading');
   try{
-    var res=await fetch(API,{method:'POST',headers:HEADERS,body:JSON.stringify(trade)});
+    const res=await fetch(API,{method:'POST',headers:HEADERS,body:JSON.stringify(trade)});
     if(!res.ok) throw new Error(await res.text());
     trades.push(trade);
     trades.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
@@ -931,7 +931,7 @@ async function deleteTrade(id){
   if(!confirm('Delete this trade?')) return;
   setStatus('Deleting...','loading');
   try{
-    var res=await fetch(API+'?id=eq.'+id,{method:'DELETE',headers:HEADERS});
+    const res=await fetch(API+'?id=eq.'+id,{method:'DELETE',headers:HEADERS});
     if(!res.ok) throw new Error(await res.text());
     trades=trades.filter(t=>t.id!==id);
     setStatus('Synced ✓','ok');renderAll();
@@ -952,29 +952,29 @@ function fmtPct(n){return (n>=0?'+':'')+n.toFixed(1)+'%';}
 function renderAll(){renderMetrics();renderTable();renderCalendar();renderStats();renderCharts();}
 
 function renderMetrics(){
-  var ft=filteredTrades();
-  var allPnl=Math.round(trades.reduce((s,t)=>s+t.pnl,0)*100)/100;
-  var totalWithdrawn=Math.round(withdrawals.reduce((s,w)=>s+Number(w.amount||0),0)*100)/100;
-  var stratWithdrawn=Math.round(withdrawals.filter(w=>activeFilter==='combined'||w.strategy===activeFilter).reduce((s,w)=>s+Number(w.amount||0),0)*100)/100;
+  const ft=filteredTrades();
+  const allPnl=Math.round(trades.reduce((s,t)=>s+t.pnl,0)*100)/100;
+  const totalWithdrawn=Math.round(withdrawals.reduce((s,w)=>s+Number(w.amount||0),0)*100)/100;
+  const stratWithdrawn=Math.round(withdrawals.filter(w=>activeFilter==='combined'||w.strategy===activeFilter).reduce((s,w)=>s+Number(w.amount||0),0)*100)/100;
   // balance = starting + all P&L - all withdrawals
-  var balance=Math.round((START_BALANCE+allPnl-totalWithdrawn)*100)/100;
-  var totalPnl=Math.round(ft.reduce((s,t)=>s+t.pnl,0)*100)/100;
-  var wins=ft.filter(t=>t.result==='W').length;
-  var losses=ft.filter(t=>t.result==='L').length;
-  var total=ft.length;
-  var wr=total?Math.round(wins/total*100):null;
+  const balance=Math.round((START_BALANCE+allPnl-totalWithdrawn)*100)/100;
+  const totalPnl=Math.round(ft.reduce((s,t)=>s+t.pnl,0)*100)/100;
+  const wins=ft.filter(t=>t.result==='W').length;
+  const losses=ft.filter(t=>t.result==='L').length;
+  const total=ft.length;
+  const wr=total?Math.round(wins/total*100):null;
   // Total growth vs initial $10k
-  var growthPct=Math.round(allPnl/START_BALANCE*10000)/100;
-  var balEl=document.getElementById('m-balance');
+  const growthPct=Math.round(allPnl/START_BALANCE*10000)/100;
+  const balEl=document.getElementById('m-balance');
   balEl.textContent=fmtAbs(balance);
   balEl.className='value '+(balance>=START_BALANCE?'green':'red');
-  var pnlEl=document.getElementById('m-pnl');
+  const pnlEl=document.getElementById('m-pnl');
   pnlEl.textContent=fmtD(totalPnl);
   pnlEl.className='value '+(totalPnl>=0?'green':'red');
   document.getElementById('m-wr').textContent=wr!==null?wr+'%':'—';
   document.getElementById('m-wins').textContent=wins;
   document.getElementById('m-losses').textContent=losses;
-  var goalEl=document.getElementById('m-goal');
+  const goalEl=document.getElementById('m-goal');
   goalEl.textContent=(growthPct>=0?'+':'')+growthPct.toFixed(1)+'%';
   goalEl.className='value '+(growthPct>=0?'green':'red');
   document.getElementById('m-withdrawn').textContent='-'+fmtAbs(totalWithdrawn);
@@ -982,8 +982,8 @@ function renderMetrics(){
 }
 
 function renderTable(){
-  var tbody=document.getElementById('trade-tbody');
-  var ft=filteredTrades();
+  const tbody=document.getElementById('trade-tbody');
+  const ft=filteredTrades();
   if(!ft.length){tbody.innerHTML='<tr><td colspan="18" class="empty-state">No trades yet for this strategy</td></tr>';return;}
   let totalBoughtW=0,totalSoldW=0,totalBoughtL=0,totalSoldL=0,totalPnl=0;
   ft.forEach(t=>{
@@ -991,13 +991,13 @@ function renderTable(){
     else{totalBoughtL+=t.bought;totalSoldL+=t.sold;}
     totalPnl+=t.pnl;
   });
-  var rows=ft.slice().reverse().map((t,i,arr)=>{
-    var idx=arr.length-1-i;
-    var slice=ft.slice(0,idx+1);
-    var w=slice.filter(x=>x.result==='W').length;
-    var l=slice.filter(x=>x.result==='L').length;
-    var isW=t.result==='W';
-    var pnlColor=t.pnl>=0?'var(--green)':'var(--red)';
+  const rows=ft.slice().reverse().map((t,i,arr)=>{
+    const idx=arr.length-1-i;
+    const slice=ft.slice(0,idx+1);
+    const w=slice.filter(x=>x.result==='W').length;
+    const l=slice.filter(x=>x.result==='L').length;
+    const isW=t.result==='W';
+    const pnlColor=t.pnl>=0?'var(--green)':'var(--red)';
     return `<tr>
       <td class="left">${t.date.slice(5)}</td><td>${t.time||'—'}</td>
       <td>${t.hold?t.hold+' min':'—'}</td><td>${t.tdays}</td>
@@ -1017,11 +1017,11 @@ function renderTable(){
       <td><button class="btn danger" onclick="deleteTrade(${t.id})">✕</button></td>
     </tr>`;
   }).join('');
-  var allW=ft.filter(t=>t.result==='W').length;
-  var allL=ft.filter(t=>t.result==='L').length;
+  const allW=ft.filter(t=>t.result==='W').length;
+  const allL=ft.filter(t=>t.result==='L').length;
   totalPnl=Math.round(totalPnl*100)/100;
-  var wPct=totalBoughtW>0?Math.round((totalSoldW-totalBoughtW)/totalBoughtW*10000)/100:0;
-  var lPct=totalBoughtL>0?Math.round((totalSoldL-totalBoughtL)/totalBoughtL*10000)/100:0;
+  const wPct=totalBoughtW>0?Math.round((totalSoldW-totalBoughtW)/totalBoughtW*10000)/100:0;
+  const lPct=totalBoughtL>0?Math.round((totalSoldL-totalBoughtL)/totalBoughtL*10000)/100:0;
   tbody.innerHTML=rows+`<tr class="total-row">
     <td class="left">Totals</td><td></td><td></td><td></td>
     <td style="color:var(--green)">${allW}</td><td style="color:var(--red)">${allL}</td><td>${ft.length}</td>
@@ -1039,18 +1039,18 @@ function renderTable(){
 }
 
 function renderCalendar(){
-  var ft=filteredTrades();
-  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const ft=filteredTrades();
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('cal-title').textContent=months[calMonth]+' '+calYear;
   // Build running balance map by date
-  var runMap={};
+  const runMap={};
   let running=START_BALANCE;
   ft.forEach(t=>{
     running=Math.round((running+t.pnl)*100)/100;
     runMap[t.date]={bal:running};
   });
   // Build day map
-  var dayMap={};
+  const dayMap={};
   let prevBal=START_BALANCE;
   ft.forEach(t=>{
     if(!dayMap[t.date]) dayMap[t.date]={pnl:0,count:0,openBal:prevBal};
@@ -1058,20 +1058,20 @@ function renderCalendar(){
     dayMap[t.date].count++;
     prevBal=Math.round((prevBal+t.pnl)*100)/100;
   });
-  var first=new Date(calYear,calMonth,1).getDay();
-  var days=new Date(calYear,calMonth+1,0).getDate();
-  var today=new Date();
+  const first=new Date(calYear,calMonth,1).getDay();
+  const days=new Date(calYear,calMonth+1,0).getDate();
+  const today=new Date();
   let html='';
   for(let i=0;i<first;i++) html+='<div class="cal-day empty"></div>';
   for(let d=1;d<=days;d++){
-    var key=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    var entry=dayMap[key];
-    var isToday=today.getFullYear()===calYear&&today.getMonth()===calMonth&&today.getDate()===d;
+    const key=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const entry=dayMap[key];
+    const isToday=today.getFullYear()===calYear&&today.getMonth()===calMonth&&today.getDate()===d;
     let cls='cal-day'+(isToday?' today':'');
     let inner=`<div class="day-num">${d}</div>`;
     if(entry){
       cls+=entry.pnl>=0?' profit':' lossday';
-      var pct=entry.openBal>0?Math.round(entry.pnl/entry.openBal*10000)/100:0;
+      const pct=entry.openBal>0?Math.round(entry.pnl/entry.openBal*10000)/100:0;
       inner+=`<div class="day-pnl">${fmtD(entry.pnl)}</div>`;
       inner+=`<div class="day-pct">${fmtPct(pct)}</div>`;
       inner+=`<div style="font-size:10px;color:var(--text-secondary);margin-top:1px">${entry.count} trade${entry.count!==1?'s':''}</div>`;
@@ -1103,11 +1103,11 @@ function renderCharts(){
 }
 
 function renderBalanceChart(){
-  var ctx=document.getElementById('balance-chart');
+  const ctx=document.getElementById('balance-chart');
   if(!ctx) return;
-  var ft=filteredTrades();
+  const ft=filteredTrades();
   // Build daily balance points
-  var dayMap={};
+  const dayMap={};
   let running=START_BALANCE;
   ft.forEach(t=>{
     if(!dayMap[t.date]) dayMap[t.date]=running;
@@ -1117,15 +1117,15 @@ function renderBalanceChart(){
   let points=[{date:'Start',val:START_BALANCE},...Object.entries(dayMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,v])=>({date:d.slice(5),val:v}))];
   // Filter by range
   if(chartRange>0 && trades.length>0){
-    var cutoff=new Date();
+    const cutoff=new Date();
     cutoff.setDate(cutoff.getDate()-chartRange);
-    var cutStr=cutoff.toISOString().slice(0,10);
-    var filtered=points.filter(p=>p.date==='Start'||p.date>=cutStr.slice(5));
+    const cutStr=cutoff.toISOString().slice(0,10);
+    const filtered=points.filter(p=>p.date==='Start'||p.date>=cutStr.slice(5));
     if(filtered.length>1) points=filtered;
   }
-  var labels=points.map(p=>p.date);
-  var data=points.map(p=>p.val);
-  var colors=data.map((v,i)=>i===0?'rgba(55,138,221,0.8)':v>=data[i-1]?'rgba(99,153,34,0.8)':'rgba(240,149,149,0.8)');
+  const labels=points.map(p=>p.date);
+  const data=points.map(p=>p.val);
+  const colors=data.map((v,i)=>i===0?'rgba(55,138,221,0.8)':v>=data[i-1]?'rgba(99,153,34,0.8)':'rgba(240,149,149,0.8)');
   if(balanceChartInst){balanceChartInst.destroy();balanceChartInst=null;}
   balanceChartInst=new Chart(ctx,{
     type:'line',
@@ -1135,25 +1135,25 @@ function renderBalanceChart(){
 }
 
 function renderDowChart(){
-  var ctx=document.getElementById('dow-chart');
+  const ctx=document.getElementById('dow-chart');
   if(!ctx) return;
-  var ft2=chartFilteredTrades();
-  var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  var totals=[0,0,0,0,0,0,0];
-  var counts=[0,0,0,0,0,0,0];
+  const ft2=chartFilteredTrades();
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const totals=[0,0,0,0,0,0,0];
+  const counts=[0,0,0,0,0,0,0];
   ft2.forEach(t=>{
-    var dow=new Date(t.date+'T12:00:00').getDay();
+    const dow=new Date(t.date+'T12:00:00').getDay();
     totals[dow]=Math.round((totals[dow]+t.pnl)*100)/100;
     counts[dow]++;
   });
-  var avgs=totals.map((v,i)=>counts[i]>0?Math.round(v/counts[i]*100)/100:null);
+  const avgs=totals.map((v,i)=>counts[i]>0?Math.round(v/counts[i]*100)/100:null);
   // Only trading days Mon-Fri
-  var labels=['Mon','Tue','Wed','Thu','Fri'];
-  var idxs=[1,2,3,4,5];
-  var barData=idxs.map(i=>totals[i]);
-  var avgData=idxs.map(i=>avgs[i]);
-  var barColors=barData.map(v=>v>=0?'rgba(99,153,34,0.75)':'rgba(240,149,149,0.75)');
-  var barBorders=barData.map(v=>v>=0?'#639922':'#F09595');
+  const labels=['Mon','Tue','Wed','Thu','Fri'];
+  const idxs=[1,2,3,4,5];
+  const barData=idxs.map(i=>totals[i]);
+  const avgData=idxs.map(i=>avgs[i]);
+  const barColors=barData.map(v=>v>=0?'rgba(99,153,34,0.75)':'rgba(240,149,149,0.75)');
+  const barBorders=barData.map(v=>v>=0?'#639922':'#F09595');
   if(dowChartInst){dowChartInst.destroy();dowChartInst=null;}
   dowChartInst=new Chart(ctx,{
     type:'bar',
@@ -1170,17 +1170,17 @@ function renderDowChart(){
 
 
 function renderDistChart(){
-  var ctx=document.getElementById('dist-chart');
+  const ctx=document.getElementById('dist-chart');
   if(!ctx) return;
-  var ft=chartFilteredTrades();
+  const ft=chartFilteredTrades();
 
   // Build buckets by ABSOLUTE % return size (0-10%, 10-20%, etc.)
-  var bucketDefs=[];
+  const bucketDefs=[];
   for(let i=0;i<100;i+=10) bucketDefs.push({low:i,high:i+10,label:i+'% to '+(i+10)+'%',wins:0,losses:0});
   bucketDefs.push({low:100,high:Infinity,label:'>100%',wins:0,losses:0});
 
   ft.forEach(t=>{
-    var absPct=Math.abs(t.pct||0);
+    const absPct=Math.abs(t.pct||0);
     let bkt;
     if(absPct>=100) bkt=bucketDefs.find(b=>b.low===100);
     else bkt=bucketDefs.find(b=>absPct>=b.low&&absPct<b.high);
@@ -1189,7 +1189,7 @@ function renderDistChart(){
     else bkt.losses++;
   });
 
-  var used=bucketDefs.filter(b=>b.wins+b.losses>0);
+  const used=bucketDefs.filter(b=>b.wins+b.losses>0);
 
   if(!used.length){
     if(distChartInst){distChartInst.destroy();distChartInst=null;}
@@ -1197,9 +1197,9 @@ function renderDistChart(){
     return;
   }
 
-  var labels=used.map(b=>b.label);
-  var winData=used.map(b=>b.wins);
-  var lossData=used.map(b=>b.losses);
+  const labels=used.map(b=>b.label);
+  const winData=used.map(b=>b.wins);
+  const lossData=used.map(b=>b.losses);
 
   if(distChartInst){distChartInst.destroy();distChartInst=null;}
   distChartInst=new Chart(ctx,{
@@ -1228,11 +1228,11 @@ function renderDistChart(){
   });
 
   // Summary table
-  var tbl=document.getElementById('dist-table');
+  const tbl=document.getElementById('dist-table');
   if(!tbl) return;
-  var rows=used.map(b=>{
-    var total=b.wins+b.losses;
-    var wr=Math.round(b.wins/total*100);
+  const rows=used.map(b=>{
+    const total=b.wins+b.losses;
+    const wr=Math.round(b.wins/total*100);
     return `<tr>
       <td class="left" style="font-weight:600">${b.label}</td>
       <td>${total}</td>
@@ -1254,12 +1254,12 @@ function renderDistChart(){
 }
 
 function renderTodChart(){
-  var ctx=document.getElementById('tod-chart');
+  const ctx=document.getElementById('tod-chart');
   if(!ctx) return;
-  var ft=chartFilteredTrades();
+  const ft=chartFilteredTrades();
 
   // Time buckets: 9:30-10, 10-11, 11-12, 12-13, 13-14, 14-15, 15-16
-  var buckets=[
+  const buckets=[
     {label:'9:30-10',start:570,end:600},
     {label:'10-11', start:600,end:660},
     {label:'11-12', start:660,end:720},
@@ -1273,10 +1273,10 @@ function renderTodChart(){
 
   ft.forEach(t=>{
     if(!t.time) return;
-    var parts=t.time.split(':');
+    const parts=t.time.split(':');
     if(parts.length<2) return;
-    var mins=parseInt(parts[0])*60+parseInt(parts[1]);
-    var bkt=buckets.find(b=>mins>=b.start&&mins<b.end);
+    const mins=parseInt(parts[0])*60+parseInt(parts[1]);
+    const bkt=buckets.find(b=>mins>=b.start&&mins<b.end);
     if(!bkt) return;
     bkt.trades.push(t);
     bkt.pnl=Math.round((bkt.pnl+t.pnl)*100)/100;
@@ -1285,10 +1285,10 @@ function renderTodChart(){
     if(t.hold&&!isNaN(parseFloat(t.hold))) bkt.holds.push(parseFloat(t.hold));
   });
 
-  var labels=buckets.map(b=>b.label);
-  var pnlData=buckets.map(b=>b.pnl);
-  var barColors=pnlData.map(v=>v>0?'rgba(99,153,34,0.75)':v<0?'rgba(240,149,149,0.75)':'rgba(159,159,155,0.3)');
-  var barBorders=pnlData.map(v=>v>0?'#639922':v<0?'#F09595':'#9f9f9b');
+  const labels=buckets.map(b=>b.label);
+  const pnlData=buckets.map(b=>b.pnl);
+  const barColors=pnlData.map(v=>v>0?'rgba(99,153,34,0.75)':v<0?'rgba(240,149,149,0.75)':'rgba(159,159,155,0.3)');
+  const barBorders=pnlData.map(v=>v>0?'#639922':v<0?'#F09595':'#9f9f9b');
 
   if(todChartInst){todChartInst.destroy();todChartInst=null;}
   todChartInst=new Chart(ctx,{
@@ -1319,14 +1319,14 @@ function renderTodChart(){
   });
 
   // Summary table
-  var tbl=document.getElementById('tod-table');
+  const tbl=document.getElementById('tod-table');
   if(!tbl) return;
-  var hasData=buckets.some(b=>b.trades.length>0);
+  const hasData=buckets.some(b=>b.trades.length>0);
   if(!hasData){tbl.innerHTML='<div class="empty-state">No trades with open times logged yet</div>';return;}
   let rows=buckets.filter(b=>b.trades.length>0).map(b=>{
-    var avgHold=b.holds.length?Math.round(b.holds.reduce((s,v)=>s+v,0)/b.holds.length):null;
-    var wr=b.trades.length?Math.round(b.wins/b.trades.length*100):0;
-    var pnlColor=b.pnl>=0?'var(--green)':'var(--red)';
+    const avgHold=b.holds.length?Math.round(b.holds.reduce((s,v)=>s+v,0)/b.holds.length):null;
+    const wr=b.trades.length?Math.round(b.wins/b.trades.length*100):0;
+    const pnlColor=b.pnl>=0?'var(--green)':'var(--red)';
     return `<tr>
       <td class="left" style="font-weight:600">${b.label}</td>
       <td>${b.trades.length}</td>
@@ -1352,9 +1352,8 @@ function renderTodChart(){
 }
 
 function renderProgress(){
-  // Goal tracker replaced with link to tracker.html - this is a no-op
-  var el = document.getElementById('goal-label');
-  if(!el) return; // elements removed, nothing to update
+  // Goal tracker panel replaced with link to tracker.html
+  // All elements (goal-label, weekly-list, compound-tbody etc) no longer exist
 }
 
 function renderStats(){
@@ -1435,7 +1434,7 @@ function jChangeMonth(dir){
 
 function calcStreak(days, field){
   // days sorted by date ascending, field = boolean we want to be true
-  var sorted = days.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted = days.slice().sort((a,b)=>a.date.localeCompare(b.date));
   let streak = 0;
   // Walk backwards from most recent
   for(let i=sorted.length-1;i>=0;i--){
@@ -1446,48 +1445,48 @@ function calcStreak(days, field){
 }
 
 function calcBestStreak(days, field){
-  var sorted = days.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted = days.slice().sort((a,b)=>a.date.localeCompare(b.date));
   let best=0, cur=0;
   sorted.forEach(d=>{ if(d[field]){cur++;best=Math.max(best,cur);}else{cur=0;} });
   return best;
 }
 
 function renderJournalStats(){
-  var totalTrades = journalTrades.length;
-  var days = journalDays.length;
-  var perfect = journalDays.filter(d=>d.follow_stop_loss && !d.over_3_trades && d.stopped_at_noon && d.followed_entry_rules && d.hit_day_goal && d.avoided_stupid_trades).length;
+  const totalTrades = journalTrades.length;
+  const days = journalDays.length;
+  const perfect = journalDays.filter(d=>d.follow_stop_loss && !d.over_3_trades && d.stopped_at_noon && d.followed_entry_rules && d.hit_day_goal && d.avoided_stupid_trades).length;
 
   // Current overall streak - days where ALL rules followed, going backwards
-  var sorted = journalDays.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const sorted = journalDays.slice().sort((a,b)=>a.date.localeCompare(b.date));
   let curStreak=0, bestStreak=0, cur=0;
   sorted.forEach(d=>{
-    var ok=d.follow_stop_loss && !d.over_3_trades && d.stopped_at_noon && d.followed_entry_rules && d.hit_day_goal && d.avoided_stupid_trades;
+    const ok=d.follow_stop_loss && !d.over_3_trades && d.stopped_at_noon && d.followed_entry_rules && d.hit_day_goal && d.avoided_stupid_trades;
     if(ok){cur++;bestStreak=Math.max(bestStreak,cur);}else{cur=0;}
   });
   for(let i=sorted.length-1;i>=0;i--){
-    var d=sorted[i];
-    var ok=d.follow_stop_loss && !d.over_3_trades && d.stopped_at_noon && d.followed_entry_rules && d.hit_day_goal && d.avoided_stupid_trades;
+    const d=sorted[i];
+    const ok=d.follow_stop_loss && !d.over_3_trades && d.stopped_at_noon && d.followed_entry_rules && d.hit_day_goal && d.avoided_stupid_trades;
     if(ok) curStreak++; else break;
   }
 
   // Per-rule stats
-  var stopY = journalDays.filter(d=>d.follow_stop_loss).length;
-  var stopN = days - stopY;
-  var stopStr = calcStreak(journalDays,'follow_stop_loss');
+  const stopY = journalDays.filter(d=>d.follow_stop_loss).length;
+  const stopN = days - stopY;
+  const stopStr = calcStreak(journalDays,'follow_stop_loss');
 
   // over_3_trades is TRUE when they broke the rule, so "followed" = !over_3_trades
-  var tradesFollowed = journalDays.map(d=>({...d, trades_ok: !d.over_3_trades}));
-  var tradesY = tradesFollowed.filter(d=>d.trades_ok).length;
-  var tradesN = days - tradesY;
-  var tradesStr = calcStreak(tradesFollowed,'trades_ok');
+  const tradesFollowed = journalDays.map(d=>({...d, trades_ok: !d.over_3_trades}));
+  const tradesY = tradesFollowed.filter(d=>d.trades_ok).length;
+  const tradesN = days - tradesY;
+  const tradesStr = calcStreak(tradesFollowed,'trades_ok');
 
-  var noonY = journalDays.filter(d=>d.stopped_at_noon).length;
-  var noonN = days - noonY;
-  var noonStr = calcStreak(journalDays,'stopped_at_noon');
+  const noonY = journalDays.filter(d=>d.stopped_at_noon).length;
+  const noonN = days - noonY;
+  const noonStr = calcStreak(journalDays,'stopped_at_noon');
 
-  var entryY = journalDays.filter(d=>d.followed_entry_rules).length;
-  var entryN = days - entryY;
-  var entryStr = calcStreak(journalDays,'followed_entry_rules');
+  const entryY = journalDays.filter(d=>d.followed_entry_rules).length;
+  const entryN = days - entryY;
+  const entryStr = calcStreak(journalDays,'followed_entry_rules');
 
   // Update DOM
   document.getElementById('js-trades').textContent = totalTrades;
@@ -1513,37 +1512,37 @@ function renderJournalStats(){
   document.getElementById('js-entry-n').textContent = entryN;
   document.getElementById('js-entry-str').textContent = entryStr;
 
-  var goalY = journalDays.filter(d=>d.hit_day_goal).length;
-  var goalN = days - goalY;
-  var goalStr = calcStreak(journalDays,'hit_day_goal');
+  const goalY = journalDays.filter(d=>d.hit_day_goal).length;
+  const goalN = days - goalY;
+  const goalStr = calcStreak(journalDays,'hit_day_goal');
   document.getElementById('js-goal-y').textContent = goalY;
   document.getElementById('js-goal-n').textContent = goalN;
   document.getElementById('js-goal-str').textContent = goalStr;
 
-  var stupidY = journalDays.filter(d=>d.avoided_stupid_trades).length;
-  var stupidN = days - stupidY;
-  var stupidStr = calcStreak(journalDays,'avoided_stupid_trades');
+  const stupidY = journalDays.filter(d=>d.avoided_stupid_trades).length;
+  const stupidN = days - stupidY;
+  const stupidStr = calcStreak(journalDays,'avoided_stupid_trades');
   document.getElementById('js-stupid-y').textContent = stupidY;
   document.getElementById('js-stupid-n').textContent = stupidN;
   document.getElementById('js-stupid-str').textContent = stupidStr;
 
-  var pushupsY = journalDays.filter(d=>d.pushups).length;
-  var pushupsN = days - pushupsY;
-  var pushupsStr = calcStreak(journalDays,'pushups');
+  const pushupsY = journalDays.filter(d=>d.pushups).length;
+  const pushupsN = days - pushupsY;
+  const pushupsStr = calcStreak(journalDays,'pushups');
   document.getElementById('js-pushups-y').textContent = pushupsY;
   document.getElementById('js-pushups-n').textContent = pushupsN;
   document.getElementById('js-pushups-str').textContent = pushupsStr;
 
-  var situpsY = journalDays.filter(d=>d.situps).length;
-  var situpsN = days - situpsY;
-  var situpsStr = calcStreak(journalDays,'situps');
+  const situpsY = journalDays.filter(d=>d.situps).length;
+  const situpsN = days - situpsY;
+  const situpsStr = calcStreak(journalDays,'situps');
   document.getElementById('js-situps-y').textContent = situpsY;
   document.getElementById('js-situps-n').textContent = situpsN;
   document.getElementById('js-situps-str').textContent = situpsStr;
 
-  var callsY = journalDays.filter(d=>d.sales_calls).length;
-  var callsN = days - callsY;
-  var callsStr = calcStreak(journalDays,'sales_calls');
+  const callsY = journalDays.filter(d=>d.sales_calls).length;
+  const callsN = days - callsY;
+  const callsStr = calcStreak(journalDays,'sales_calls');
   document.getElementById('js-calls-y').textContent = callsY;
   document.getElementById('js-calls-n').textContent = callsN;
   document.getElementById('js-calls-str').textContent = callsStr;
@@ -1551,26 +1550,26 @@ function renderJournalStats(){
 
 function renderJournalCalendar(){
   renderJournalStats();
-  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('j-cal-title').textContent=months[jCalMonth]+' '+jCalYear;
-  var first=new Date(jCalYear,jCalMonth,1).getDay();
-  var days=new Date(jCalYear,jCalMonth+1,0).getDate();
-  var today=new Date();
-  var dayMap={};
+  const first=new Date(jCalYear,jCalMonth,1).getDay();
+  const days=new Date(jCalYear,jCalMonth+1,0).getDate();
+  const today=new Date();
+  const dayMap={};
   journalDays.forEach(d=>{ dayMap[d.date]=d; });
   let html='';
   for(let i=0;i<first;i++) html+='<div class="j-cal-day empty"></div>';
   for(let d=1;d<=days;d++){
-    var key=jCalYear+'-'+String(jCalMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    var entry=dayMap[key];
-    var isToday=today.getFullYear()===jCalYear&&today.getMonth()===jCalMonth&&today.getDate()===d;
-    var isSelected=jSelectedDate===key;
+    const key=jCalYear+'-'+String(jCalMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const entry=dayMap[key];
+    const isToday=today.getFullYear()===jCalYear&&today.getMonth()===jCalMonth&&today.getDate()===d;
+    const isSelected=jSelectedDate===key;
     let cls='j-cal-day'+(isToday?' today':'')+(isSelected?' selected':'');
     if(entry){
-      var hasIssues=!entry.follow_stop_loss||entry.over_3_trades||!entry.stopped_at_noon||!entry.followed_entry_rules;
+      const hasIssues=!entry.follow_stop_loss||entry.over_3_trades||!entry.stopped_at_noon||!entry.followed_entry_rules;
       cls+=hasIssues?' has-entry has-issues':' has-entry';
     }
-    var dot=entry?'<div class="jd-dot"></div>':'';
+    const dot=entry?'<div class="jd-dot"></div>':'';
     html+=`<div class="${cls}" onclick="selectJournalDay('${key}')">`+
       `<div class="jd-num">${d}</div>${dot}</div>`;
   }
@@ -1589,18 +1588,18 @@ function loadJournalDay(date){
   document.getElementById('j-form').style.display='block';
   document.getElementById('j-save-btn').style.display='';
 
-  var entry=journalDays.find(d=>d.date===date);
+  const entry=journalDays.find(d=>d.date===date);
   loadYNFromEntry(entry||null);
   document.getElementById('j-notes').value=entry?entry.notes||'':'';
 
   // Render trade entries for this day
-  var dayTrades=journalTrades.filter(t=>t.date===date);
+  const dayTrades=journalTrades.filter(t=>t.date===date);
   renderJournalTradeEntries(dayTrades);
   document.getElementById('j-trade-form').style.display='none';
 }
 
 // yn state: null=unanswered, true=yes, false=no
-var ynState={stop:null,trades:null,noon:null,entry:null,goal:null,stupid:null,pushups:null,situps:null,calls:null};
+const ynState={stop:null,trades:null,noon:null,entry:null,goal:null,stupid:null,pushups:null,situps:null,calls:null};
 
 function setYN(key, val){
   ynState[key]=val;
@@ -1608,9 +1607,9 @@ function setYN(key, val){
 }
 
 function renderYN(key){
-  var val=ynState[key];
-  var yBtn=document.getElementById('yn-'+key+'-yes');
-  var nBtn=document.getElementById('yn-'+key+'-no');
+  const val=ynState[key];
+  const yBtn=document.getElementById('yn-'+key+'-yes');
+  const nBtn=document.getElementById('yn-'+key+'-no');
   if(!yBtn||!nBtn) return;
   yBtn.classList.toggle('active', val===true);
   nBtn.classList.toggle('active', val===false);
@@ -1638,10 +1637,10 @@ function updateCheckStyle(key){ /* legacy no-op */ }
 
 async function saveJournalDay(){
   if(!jSelectedDate) return;
-  var btn=document.getElementById('j-save-btn');
+  const btn=document.getElementById('j-save-btn');
   btn.textContent='Saving...';btn.disabled=true;
-  var existing=journalDays.find(d=>d.date===jSelectedDate);
-  var payload={
+  const existing=journalDays.find(d=>d.date===jSelectedDate);
+  const payload={
     id: existing?existing.id:Date.now(),
     date:jSelectedDate,
     follow_stop_loss:ynState.stop===true,
@@ -1663,7 +1662,7 @@ async function saveJournalDay(){
       res=await fetch(JDAPI,{method:'POST',headers:HEADERS,body:JSON.stringify(payload)});
     }
     if(!res.ok) throw new Error(await res.text());
-    var jdr=await fetch(JDAPI+'?select=*',{headers:{...HEADERS,'Prefer':''}});
+    const jdr=await fetch(JDAPI+'?select=*',{headers:{...HEADERS,'Prefer':''}});
     if(jdr.ok) journalDays=await jdr.json();
     renderJournalCalendar();
     setStatus('Saved ✓','ok');
@@ -1684,9 +1683,9 @@ function addJournalTradeForm(){
 
 async function saveJournalTrade(){
   if(!jSelectedDate) return;
-  var cost=parseFloat(document.getElementById('jt-cost').value)||0;
-  var sold=parseFloat(document.getElementById('jt-sold').value)||0;
-  var payload={
+  const cost=parseFloat(document.getElementById('jt-cost').value)||0;
+  const sold=parseFloat(document.getElementById('jt-sold').value)||0;
+  const payload={
     id:Date.now(),
     date:jSelectedDate,
     entry_time:document.getElementById('jt-time').value,
@@ -1698,10 +1697,10 @@ async function saveJournalTrade(){
     could_do_better:document.getElementById('jt-better').value
   };
   try{
-    var res=await fetch(JTAPI,{method:'POST',headers:HEADERS,body:JSON.stringify(payload)});
+    const res=await fetch(JTAPI,{method:'POST',headers:HEADERS,body:JSON.stringify(payload)});
     if(!res.ok) throw new Error(await res.text());
     journalTrades.push(payload);
-    var dayTrades=journalTrades.filter(t=>t.date===jSelectedDate);
+    const dayTrades=journalTrades.filter(t=>t.date===jSelectedDate);
     renderJournalTradeEntries(dayTrades);
     document.getElementById('j-trade-form').style.display='none';
   }catch(e){alert('Could not save trade: '+e.message);}
@@ -1710,7 +1709,7 @@ async function saveJournalTrade(){
 async function deleteJournalTrade(id){
   if(!confirm('Delete this trade entry?')) return;
   try{
-    var res=await fetch(JTAPI+'?id=eq.'+id,{method:'DELETE',headers:HEADERS});
+    const res=await fetch(JTAPI+'?id=eq.'+id,{method:'DELETE',headers:HEADERS});
     if(!res.ok) throw new Error(await res.text());
     journalTrades=journalTrades.filter(t=>t.id!==id);
     renderJournalTradeEntries(journalTrades.filter(t=>t.date===jSelectedDate));
@@ -1718,12 +1717,12 @@ async function deleteJournalTrade(id){
 }
 
 function renderJournalTradeEntries(entries){
-  var el=document.getElementById('j-trade-entries');
+  const el=document.getElementById('j-trade-entries');
   if(!entries.length){el.innerHTML='<div style="color:var(--text-secondary);font-size:12px;padding:8px 0">No trade entries yet — click + Add trade</div>';return;}
   el.innerHTML=entries.map(t=>{
-    var pnl=Math.round(((t.sold_for||0)-(t.total_cost||0))*100)/100;
-    var pct=t.total_cost?Math.round(pnl/t.total_cost*10000)/100:0;
-    var imgHtml=t.chart_url?`<img src="${t.chart_url}" class="j-img" onerror="this.style.display='none'">`:'' ;
+    const pnl=Math.round(((t.sold_for||0)-(t.total_cost||0))*100)/100;
+    const pct=t.total_cost?Math.round(pnl/t.total_cost*10000)/100:0;
+    const imgHtml=t.chart_url?`<img src="${t.chart_url}" class="j-img" onerror="this.style.display='none'">`:'' ;
     return `<div class="trade-entry-card">
       <div class="te-header">
         <span style="font-size:13px;font-weight:600">${t.entry_time||'—'} &nbsp;<span class="${t.result==='W'?'j-result-w':'j-result-l'}">${t.result}</span></span>
@@ -1767,20 +1766,20 @@ function closeWithdrawModal(e){
 }
 
 async function saveWithdrawal(){
-  var date=document.getElementById('w-date').value;
-  var amount=parseFloat(document.getElementById('w-amount').value);
-  var strategy=document.getElementById('w-strategy').value;
-  var note=document.getElementById('w-note').value;
+  const date=document.getElementById('w-date').value;
+  const amount=parseFloat(document.getElementById('w-amount').value);
+  const strategy=document.getElementById('w-strategy').value;
+  const note=document.getElementById('w-note').value;
   if(!date||isNaN(amount)||amount<=0){alert('Please enter a date and amount.');return;}
-  var w={id:Date.now(),date,amount,strategy,note};
-  var btn=document.getElementById('w-save-btn');
+  const w={id:Date.now(),date,amount,strategy,note};
+  const btn=document.getElementById('w-save-btn');
   btn.textContent='Saving...';btn.disabled=true;
   try{
-    var res=await fetch(WAPI,{method:'POST',headers:HEADERS,body:JSON.stringify(w)});
+    const res=await fetch(WAPI,{method:'POST',headers:HEADERS,body:JSON.stringify(w)});
     if(!res.ok) throw new Error(await res.text());
     // Reload all withdrawals fresh from Supabase
-    var wres2=await fetch(WAPI+'?order=date.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
-    if(wres2.ok){ var wd=await wres2.json(); withdrawals=wd.map(x=>({...x,amount:Number(x.amount)||0})); }
+    const wres2=await fetch(WAPI+'?order=date.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
+    if(wres2.ok){ const wd=await wres2.json(); withdrawals=wd.map(x=>({...x,amount:Number(x.amount)||0})); }
     renderAll();
     renderWithdrawHistory();
     document.getElementById('w-amount').value='';
@@ -1793,17 +1792,17 @@ async function saveWithdrawal(){
 async function deleteWithdrawal(id){
   if(!confirm('Delete this withdrawal?')) return;
   try{
-    var res=await fetch(WAPI+'?id=eq.'+id,{method:'DELETE',headers:HEADERS});
+    const res=await fetch(WAPI+'?id=eq.'+id,{method:'DELETE',headers:HEADERS});
     if(!res.ok) throw new Error(await res.text());
-    var wres3=await fetch(WAPI+'?order=date.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
-    if(wres3.ok){ var wd=await wres3.json(); withdrawals=wd.map(x=>({...x,amount:Number(x.amount)||0})); }
+    const wres3=await fetch(WAPI+'?order=date.asc&select=*',{headers:{...HEADERS,'Prefer':''}});
+    if(wres3.ok){ const wd=await wres3.json(); withdrawals=wd.map(x=>({...x,amount:Number(x.amount)||0})); }
     renderAll();
     renderWithdrawHistory();
   }catch(e){alert('Could not delete: '+e.message);}
 }
 
 function renderWithdrawHistory(){
-  var el=document.getElementById('w-history');
+  const el=document.getElementById('w-history');
   if(!el) return;
   if(!withdrawals.length){el.innerHTML='<div style="color:var(--text-secondary);font-size:12px;padding:8px 0">No withdrawals yet</div>';return;}
   el.innerHTML=withdrawals.slice().reverse().map(w=>`
@@ -1820,10 +1819,10 @@ function renderWithdrawHistory(){
 function setDatePreset(preset, btn){
   document.querySelectorAll('.date-preset-btn').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
-  var customRange = document.getElementById('custom-date-range');
-  var label = document.getElementById('date-filter-label');
-  var now = new Date();
-  var today = now.toISOString().slice(0,10);
+  const customRange = document.getElementById('custom-date-range');
+  const label = document.getElementById('date-filter-label');
+  const now = new Date();
+  const today = now.toISOString().slice(0,10);
 
   if(preset==='all'){
     dateFrom=null; dateTo=null;
@@ -1834,8 +1833,8 @@ function setDatePreset(preset, btn){
     customRange.style.display='none';
     label.textContent=today;
   } else if(preset==='week'){
-    var day=now.getDay();
-    var mon=new Date(now); mon.setDate(now.getDate()-day+1);
+    const day=now.getDay();
+    const mon=new Date(now); mon.setDate(now.getDate()-day+1);
     dateFrom=mon.toISOString().slice(0,10); dateTo=today;
     customRange.style.display='none';
     label.textContent=dateFrom+' → '+dateTo;
@@ -1844,14 +1843,14 @@ function setDatePreset(preset, btn){
     customRange.style.display='none';
     label.textContent=dateFrom+' → '+dateTo;
   } else if(preset==='30'){
-    var d=new Date(now); d.setDate(now.getDate()-30);
+    const d=new Date(now); d.setDate(now.getDate()-30);
     dateFrom=d.toISOString().slice(0,10); dateTo=today;
     customRange.style.display='none';
     label.textContent=dateFrom+' → '+dateTo;
   } else if(preset==='custom'){
     customRange.style.display='flex';
-    var fi=document.getElementById('date-from');
-    var ti=document.getElementById('date-to');
+    const fi=document.getElementById('date-from');
+    const ti=document.getElementById('date-to');
     if(!fi.value) fi.value=today.slice(0,7)+'-01';
     if(!ti.value) ti.value=today;
     dateFrom=fi.value; dateTo=ti.value;
@@ -1868,7 +1867,7 @@ function applyCustomRange(){
 
 function setStrategy(val){
   activeFilter=val;
-  var count=val==='combined'?trades.length:trades.filter(t=>(t.strategy||t.tp)===val).length;
+  const count=val==='combined'?trades.length:trades.filter(t=>(t.strategy||t.tp)===val).length;
   document.getElementById('strat-count').textContent=count+' trade'+(count!==1?'s':'');
   renderAll();
 }
@@ -1883,8 +1882,8 @@ function filteredTrades(){
 function chartFilteredTrades(){
   let ft = filteredTrades();
   if(chartRange>0){
-    var cutoff=new Date(); cutoff.setDate(cutoff.getDate()-chartRange);
-    var cutStr=cutoff.toISOString().slice(0,10);
+    const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-chartRange);
+    const cutStr=cutoff.toISOString().slice(0,10);
     ft=ft.filter(t=>t.date>=cutStr);
   }
   return ft;
@@ -1893,12 +1892,12 @@ function chartFilteredTrades(){
 loadTrades();
 
 function renderTracker(){
-  var startBal = parseFloat(document.getElementById('tracker-start-bal').value)||650;
-  var startDate = document.getElementById('tracker-start-date').value||'2026-08-24';
-  var GOAL = 200000;
-  var weekdays = getWeekdays(startDate, 2000);
+  const startBal = parseFloat(document.getElementById('tracker-start-bal').value)||650;
+  const startDate = document.getElementById('tracker-start-date').value||'2026-08-24';
+  const GOAL = 200000;
+  const weekdays = getWeekdays(startDate, 2000);
 
-  var tbody = document.getElementById('tracker-tbody');
+  const tbody = document.getElementById('tracker-tbody');
   if(!tbody) return;
 
   let rows = '';
@@ -1912,9 +1911,9 @@ function renderTracker(){
   let tradesEntered = 0;
 
   for(let wi=0; wi<weekdays.length; wi++){
-    var date = weekdays[wi];
-    var dateStr = date.toISOString().slice(0,10);
-    var dateLabel = date.toLocaleDateString('en-US',{month:'numeric',day:'numeric'});
+    const date = weekdays[wi];
+    const dateStr = date.toISOString().slice(0,10);
+    const dateLabel = date.toLocaleDateString('en-US',{month:'numeric',day:'numeric'});
     dayNum++;
 
     let dayStartBal = runBalance;
@@ -1925,21 +1924,21 @@ function renderTracker(){
 
     for(let t=1; t<=3; t++){
       tradeNum++;
-      var rowKey = dateStr+'-T'+t;
-      var entered = trackerData[rowKey] !== undefined;
-      var actualPnl = entered ? parseFloat(trackerData[rowKey]) : null;
+      const rowKey = dateStr+'-T'+t;
+      const entered = trackerData[rowKey] !== undefined;
+      const actualPnl = entered ? parseFloat(trackerData[rowKey]) : null;
 
       // Balance for this row = running balance going INTO this trade
-      var balForRow = runBalance;
+      const balForRow = runBalance;
 
       // Play and 10% based on current balance
-      var play = Math.round(balForRow * 0.25 * 100) / 100;
-      var tenPct = Math.round(play * 0.10 * 100) / 100;
+      const play = Math.round(balForRow * 0.25 * 100) / 100;
+      const tenPct = Math.round(play * 0.10 * 100) / 100;
 
       // Projected balance after this trade (always 10% win)
-      var projPlay = Math.round(projBalance * 0.25 * 100)/100;
-      var projWin = Math.round(projPlay * 0.10 * 100)/100;
-      var projAfter = Math.round((projBalance + projWin)*100)/100;
+      const projPlay = Math.round(projBalance * 0.25 * 100)/100;
+      const projWin = Math.round(projPlay * 0.10 * 100)/100;
+      const projAfter = Math.round((projBalance + projWin)*100)/100;
 
       // New balance after this trade
       let newBal;
@@ -1956,11 +1955,11 @@ function renderTracker(){
         projBalance = projAfter;
       }
 
-      var isFirstTrade = t===1;
-      var isLastTrade = t===3;
-      var trClass = (isFirstTrade ? ' day-start' : '') + (isLastTrade ? ' day-end' : '');
-      var pnlColor = entered ? (actualPnl >= 0 ? 'td-green' : 'td-red') : 'td-proj';
-      var newBalColor = entered ? (newBal >= balForRow ? 'td-green' : 'td-red') : 'td-proj';
+      const isFirstTrade = t===1;
+      const isLastTrade = t===3;
+      const trClass = (isFirstTrade ? ' day-start' : '') + (isLastTrade ? ' day-end' : '');
+      const pnlColor = entered ? (actualPnl >= 0 ? 'td-green' : 'td-red') : 'td-proj';
+      const newBalColor = entered ? (newBal >= balForRow ? 'td-green' : 'td-red') : 'td-proj';
 
       // Daily total — show on last trade if any entries, else show projected daily
       let dailyCell = '';
@@ -1969,10 +1968,10 @@ function renderTracker(){
           dailyCell = `<span class="${dayPnl>=0?'td-green':'td-red'}">${fmtPnl(dayPnl)}</span>`;
         } else {
           // projected daily = 3 trades at 10% compounding from dayStartBal
-          var pd1 = Math.round(dayProjStartBal*0.25*0.10*100)/100;
-          var pd2 = Math.round((dayProjStartBal+pd1)*0.25*0.10*100)/100;
-          var pd3 = Math.round((dayProjStartBal+pd1+pd2)*0.25*0.10*100)/100;
-          var pdTotal = Math.round((pd1+pd2+pd3)*100)/100;
+          const pd1 = Math.round(dayProjStartBal*0.25*0.10*100)/100;
+          const pd2 = Math.round((dayProjStartBal+pd1)*0.25*0.10*100)/100;
+          const pd3 = Math.round((dayProjStartBal+pd1+pd2)*0.25*0.10*100)/100;
+          const pdTotal = Math.round((pd1+pd2+pd3)*100)/100;
           dailyCell = `<span class="td-proj">+${fmtMoney(pdTotal)}</span>`;
         }
       }
@@ -2009,10 +2008,10 @@ function renderTracker(){
   tbody.innerHTML = rows;
 
   // Summary
-  var summary = document.getElementById('tracker-summary');
+  const summary = document.getElementById('tracker-summary');
   if(summary){
-    var currentBal = tradesEntered > 0 ? startBal + totalActualPnl : startBal;
-    var growth = Math.round((currentBal-startBal)/startBal*10000)/100;
+    const currentBal = tradesEntered > 0 ? startBal + totalActualPnl : startBal;
+    const growth = Math.round((currentBal-startBal)/startBal*10000)/100;
     summary.innerHTML = `
       <div class="metric"><div class="label">Current balance</div><div class="value ${currentBal>=startBal?'green':'red'}">${fmtMoney(currentBal)}</div></div>
       <div class="metric"><div class="label">Total P&L</div><div class="value ${totalActualPnl>=0?'green':'red'}">${fmtPnl(totalActualPnl)}</div></div>
@@ -2029,7 +2028,7 @@ if(typeof loadTrackerData === "function") loadTrackerData();
 try{ if(typeof initTracker === "function") initTracker(); }catch(e){ console.error("Tracker init error:", e); }
 
 // ===== GOAL TRACKER SPREADSHEET =====
-var TRACKER_KEY = 'trading_tracker_v2';
+const TRACKER_KEY = 'trading_tracker_v2';
 let trackerData = {};
 
 try { trackerData = JSON.parse(localStorage.getItem(TRACKER_KEY)||'{}'); } catch(e){ trackerData={}; }
