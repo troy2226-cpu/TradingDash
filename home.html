@@ -41,6 +41,20 @@ h3{font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--muted);margin:20px 0
 h3+.facts{margin-top:8px}h3+ul{margin-top:0}
 .play{font-size:18px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
 .amt{text-align:right;font-variant-numeric:tabular-nums}.amt>b{font:700 28px/1.1 'Barlow Condensed',Inter,sans-serif}.week{color:#7db4ea}
+h3.first{margin-top:0;padding-top:0;border-top:0}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;height:210px;overflow:auto;overscroll-behavior:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+.accts{max-height:560px;overflow:auto;margin-top:8px}
+.accts,.note{scrollbar-width:thin;scrollbar-color:#59636c transparent}
+li.acct{display:block;padding:12px 6px 12px 0}
+.top{display:flex;align-items:center;gap:8px}
+.link{flex:1;min-width:0;background:none;border:0;padding:4px 0;text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill,.sales{flex:none;font-size:14px;min-height:36px;padding:4px 10px;border-radius:18px;font-variant-numeric:tabular-nums}
+.sales{background:none;border-color:transparent;padding:4px 6px;font-weight:600;min-width:44px;text-align:right}
+.acts{display:flex;gap:6px;margin-top:6px}.acts>*{flex:1;min-height:40px;padding:8px 4px;font-size:14px;text-align:center;white-space:nowrap}
+.last{font-size:14px;color:var(--muted);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit{margin-top:10px}.edit label{font-size:14px;color:var(--muted)}.edit input{margin:4px 0 8px;color:var(--text)}.edit>div{display:flex;gap:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));margin:0 auto;max-width:420px;background:var(--text);color:var(--bg);border-radius:8px;padding:12px 16px;font-weight:600;text-align:center}
+#toast:empty{display:none}
 ul{list-style:none;margin:12px 0 0;padding:0}
 li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 li:first-child{border-top:0}
@@ -69,6 +83,7 @@ li .grow{flex:1;min-width:0;overflow-wrap:anywhere}
     </div>
   </div></main>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ============ LINKS ============ */
@@ -76,7 +91,7 @@ const TRADING_URL='https://heroic-sunshine-22a3d3.netlify.app/';   // trading da
 const LINKS={crm:'/MGI-CRM/',discipline:'discipline.html'};
 const NAMES={trading:'Trading',crm:'CRM',discipline:'Discipline'};
 
-/* ============ DATA (this page only reads; it never changes anything) ============ */
+/* ============ DATA (Trading and Discipline are read-only here; the CRM card can save notes, dates and sales) ============ */
 const TRADE_DB={url:'https://vdoclesxpvxdgkbuzspc.supabase.co',key:'sb_publishable_VtqdvbcMEETlzmUPf9q1SA_rXwkP4_U'};
 async function read(db,path,bearer){
   const r=await fetch(db.url+'/rest/v1/'+path,{cache:'no-store',headers:{apikey:db.key,...(bearer?{Authorization:'Bearer '+db.key}:{})}});
@@ -124,31 +139,76 @@ async function trading(today){
   <h3>Total if you hit it</h3><dl class="facts">${goals.map(([n,,amt,,bal])=>`<dt>${n}</dt><dd>${amt==null?'–':money(bal+amt)}</dd>`).join('')}</dl>
   <h3>Risk</h3><dl class="facts"><dt>Play size</dt><dd>${money(a.play)}</dd><dt>Stop at -20% of play</dt><dd class="late">${money(-a.play*.2)}</dd></dl>`}
 
-/* ============ CRM: follow-ups due. Connection and account names come from the CRM page itself ============ */
+/* ============ CRM: your sell note, then accounts overdue or due today. Connection and account names come from the CRM page ============ */
+const C={db:null,list:[],data:null,edit:null,saving:false};
+const MONTH=new Date().toLocaleDateString('en-US',{month:'long'})+' '+new Date().getFullYear();
+async function crmRow(){
+  const [row]=await read(C.db,'crm_data?id=eq.crm_main&select=data,updated_at',true);
+  if(!row||!row.data)throw new Error('No CRM data');return row}
 async function crm(today){
   const res=await fetch(LINKS.crm,{cache:'no-store'});if(!res.ok)throw new Error('CRM page '+res.status);
   const page=await res.text(),pick=re=>(page.match(re)||[])[1];
-  const db={url:pick(/SUPABASE_URL='([^']+)'/),key:pick(/SUPABASE_KEY='([^']+)'/)};
-  if(!db.url||!db.key)throw new Error('CRM connection not found');
-  const [row]=await read(db,'crm_data?id=eq.crm_main&select=data',true);
-  if(!row||!row.data)throw new Error('No CRM data');
-  const data=row.data,list=[];
-  const str='("(?:[^"\\\\]|\\\\.)*")',re=new RegExp('\\{id:(\\d+),company:'+str+'(?:,contact:'+str+')?(?:,phone:'+str+')?','g');
-  for(const m of page.matchAll(re)){const t=x=>x?JSON.parse(x):'';list.push({id:m[1],company:t(m[2]),phone:t(m[4])})}
-  const all=list.map(a=>({...a,...((data[a.id]||{}).infoOverride||{}),id:a.id})).concat(data.customAccounts||[]);
-  const due=[],soon=[];
+  C.db={url:pick(/SUPABASE_URL='([^']+)'/),key:pick(/SUPABASE_KEY='([^']+)'/)};
+  if(!C.db.url||!C.db.key)throw new Error('CRM connection not found');
+  const str='("(?:[^"\\\\]|\\\\.)*")',part=k=>'(?:,'+k+':'+str+')?';
+  const re=new RegExp('\\{id:(\\d+),company:'+str+part('contact')+part('phone')+part('email'),'g'),t=x=>x?JSON.parse(x):'';
+  C.list=[...page.matchAll(re)].map(m=>({id:m[1],company:t(m[2]),contact:t(m[3]),phone:t(m[4]),email:t(m[5])}));
+  C.data=(await crmRow()).data;return crmView(today)}
+function crmView(today){
+  const data=C.data,nd=data.notepadData||{titles:[],notes:[]};
+  let n=(nd.titles||[]).findIndex(x=>/sell/i.test(x||''));if(n<0)n=0;
+  const all=C.list.map(a=>({...a,...((data[a.id]||{}).infoOverride||{}),id:a.id})).concat(data.customAccounts||[]),due=[];
   for(const a of all){const f=String((data[a.id]||{}).followUp||'').split('/').map(Number);
     if(f.length!==3||f.some(isNaN))continue;
-    const d=iso(new Date(f[2],f[0]-1,f[1],12)),x={...a,d};
-    if(d<=today)due.push(x);else if(d<=plus(today,7))soon.push(x)}
-  const by=(x,y)=>x.d<y.d?-1:x.d>y.d?1:String(x.company).localeCompare(y.company);due.sort(by);soon.sort(by);
-  const show=(due.length?due:soon).slice(0,5),late=due.filter(x=>x.d<today).length,todo=(data.todos||[]).length;
-  const li=x=>{const tel=String(x.phone||'').replace(/[^\d+]/g,'');
-    return`<li><div class="grow"><b>${esc(x.company)}</b><div class="sm ${x.d<today?'late':'muted'}">${x.d<today?'Was due '+nice(x.d):x.d===today?'Due today':nice(x.d)}</div></div>${tel?`<a class="btn" href="tel:${tel}" aria-label="Call ${esc(x.company)}">Call</a>`:''}</li>`};
-  return`<p class="muted">Follow-ups due</p><p class="big">${due.length}</p>
-  <p class="sm" style="margin-top:6px">${late?`<span class="late">${late} overdue</span>, `:''}${soon.length} more in the next 7 days</p>
-  ${show.length?`<ul>${show.map(li).join('')}</ul>`:''}${due.length>5?`<p class="sm muted">And ${due.length-5} more in your CRM.</p>`:''}
-  ${todo?`<p class="sm muted" style="margin-top:10px">${plural(todo,'item')} on your CRM to-do list</p>`:''}`}
+    const d=iso(new Date(f[2],f[0]-1,f[1],12));if(d<=today)due.push({...a,d,id:String(a.id)})}
+  due.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:String(x.company).localeCompare(y.company));
+  const late=due.filter(x=>x.d<today).length;
+  const row=x=>{const d=data[x.id]||{},p=x.contact||x.phone||x.email?x:(d.extraContacts||[])[0]||x,tel=String(p.phone||'').replace(/\D/g,''),sales=(d.monthlySales||{})[MONTH]||0;
+    const mode=C.edit&&C.edit.id===x.id?C.edit.mode:'',id=esc(x.id),last=(d.notes||[])[0]||'';
+    const form=(label,input)=>`<form data-crm="${mode}" data-id="${id}" class="edit"><label>${label}${input}</label><div><button class="primary">Save</button><button type="button" data-act="cancel">Cancel</button></div></form>`;
+    return`<li class="acct"><div class="top"><button class="link" data-act="account" data-id="${id}">${esc(x.company)}</button>
+      <button class="pill ${x.d<today?'late':''}" data-act="edit" data-mode="date" data-id="${id}" aria-label="Follow-up ${nice(x.d)}. Change date">${x.d===today?'Today':nice(x.d,{month:'short',day:'numeric'})}</button>
+      <button class="sales" data-act="edit" data-mode="sales" data-id="${id}" aria-label="Sales this month. Change">${sales?money(sales):'–'}</button></div>
+      <div class="acts">${tel?`<a class="btn" href="tel:${tel}">Call</a><a class="btn" href="sms:${tel}">Text</a>`:''}${p.email?`<a class="btn" href="mailto:${esc(p.email)}">Email</a>`:''}<button data-act="edit" data-mode="note" data-id="${id}">+ Note</button></div>
+      ${mode==='note'?form('Log a call or note','<input type="text" name="v" maxlength="500" autocomplete="off">'):mode==='date'?form('Next follow-up',`<input type="date" name="v" value="${x.d}">`):mode==='sales'?form('Sales for '+MONTH,`<input type="number" name="v" step="any" inputmode="decimal" value="${sales||''}">`):last?`<p class="last" title="${esc(last)}">${esc(last)}</p>`:''}</li>`};
+  return`<h3 class="first">${esc(nd.titles[n]||'To sell this month')}</h3>
+  <div class="note" tabindex="0" role="region" aria-label="${esc(nd.titles[n]||'To sell this month')}">${esc(String(nd.notes[n]||'').trim()||'Nothing in this note yet.')}</div>
+  <h3>Follow-ups</h3><p style="margin-top:4px">${due.length?[late?`<b class="late">${late} overdue</b>`:'',due.length-late?`<b>${due.length-late} due today</b>`:''].filter(Boolean).join(', '):'<b class="good">All caught up</b>'}</p>
+  ${due.length?`<ul class="accts" tabindex="0" role="region" aria-label="Accounts to follow up">${due.map(row).join('')}</ul>`:''}`}
+function drawCrm(){const el=$('#c-crm'),top=q=>(el.querySelector(q)||{}).scrollTop||0,a=top('.note'),b=top('.accts');
+  el.innerHTML=crmView(iso(new Date()));el.className='';
+  if(el.querySelector('.note'))el.querySelector('.note').scrollTop=a;if(el.querySelector('.accts'))el.querySelector('.accts').scrollTop=b;
+  const i=el.querySelector('.edit input');if(i)i.focus({preventScroll:true})}
+// Reads the newest CRM copy, changes one thing, and saves only if nobody else saved in between. Otherwise it starts over from the newer copy.
+async function crmSave(id,change){
+  for(let n=0;n<4;n++){
+    const row=await crmRow(),d=row.data;
+    if(!d[id])d[id]={lastContact:'',followUp:'',notes:[],monthlySales:{}};
+    change(d[id]);
+    const guard=row.updated_at?'eq.'+encodeURIComponent(row.updated_at):'is.null';
+    const r=await fetch(C.db.url+'/rest/v1/crm_data?id=eq.crm_main&updated_at='+guard+'&select=id',{method:'PATCH',headers:{apikey:C.db.key,Authorization:'Bearer '+C.db.key,'Content-Type':'application/json',Prefer:'return=representation'},
+      body:JSON.stringify({data:d,updated_at:new Date().toISOString()})});
+    if(!r.ok)throw new Error('Error '+r.status);
+    if((await r.json()).length){C.data=d;return}}
+  throw new Error('Could not save')}
+async function crmSubmit(form){
+  const v=form.v.value.trim(),{id}=form.dataset,mode=form.dataset.crm;if(C.saving)return;if(!v&&mode!=='sales')return form.v.focus();
+  const now=new Date(),btn=form.querySelector('.primary');C.saving=true;btn.disabled=true;btn.textContent='Saving…';
+  try{
+    await crmSave(id,a=>{
+      if(mode==='note'){if(!a.notes)a.notes=[];a.notes.unshift(`${now.getMonth()+1}/${now.getDate()} ${v}`)}
+      else if(mode==='date'){const[y,m,d]=v.split('-').map(Number);a.followUp=`${m}/${d}/${y}`}
+      else{if(!a.monthlySales)a.monthlySales={};a.monthlySales[MONTH]=parseFloat(v)||0}});
+    C.edit=null;drop('crm');drawCrm();
+    toast(mode==='date'?'Follow-up set for '+nice(v):mode==='note'?'Note saved to your CRM':'Sales saved to your CRM')}
+  catch(e){console.error(e);btn.disabled=false;btn.textContent='Save';toast('That didn’t save. Check your connection and try again.')}
+  C.saving=false}
+// Opens the CRM tab on one account
+function openAccount(id){
+  location.hash='crm';let tries=0;
+  const t=setInterval(()=>{if(++tries>60)return clearInterval(t);
+    try{const f=panes.crm.el.querySelector('iframe'),l=f.contentDocument.getElementById('sync-lbl');
+      if(l&&l.textContent==='Synced'){clearInterval(t);f.contentWindow.openDetail(Number(id))}}catch(e){}},150)}
 
 /* ============ DISCIPLINE: today's rules and to-dos ============ */
 async function discipline(today){
@@ -163,12 +223,13 @@ async function discipline(today){
   <ul>${st.map(({r,s,amt})=>`<li><span class="mark ${s}" role="img" aria-label="${{kept:'Kept',missed:'Missed',na:'Did not apply'}[s]||'Not marked yet'}">${{kept:'✓',missed:'✕',na:'–'}[s]||''}</span><div class="grow">${esc(r.name)}</div>${r.target&&s==='open'&&amt?`<span class="sm muted">${amt} of ${r.target}</span>`:''}</li>`).join('')}</ul>${list}`}
 
 /* ============ PAGE ============ */
+let toastT;function toast(m){$('#toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',4500)}
 let busy=false;
 async function refresh(){
   if(busy)return;busy=true;const today=iso(new Date());
   $('#date').textContent=nice(today,{weekday:'long',month:'long',day:'numeric'});
-  await Promise.all([['trading',trading],['crm',crm],['discipline',discipline]].map(async([id,fn])=>{const el=$('#c-'+id);
-    try{el.innerHTML=await fn(today);el.className=''}
+  await Promise.all([['trading',trading],['crm',crm],['discipline',discipline]].map(async([id,fn])=>{const el=$('#c-'+id);if(id==='crm'&&(C.edit||C.saving))return;
+    try{const h=await fn(today);if(id==='crm'){if(!C.edit&&!C.saving)drawCrm()}else{el.innerHTML=h;el.className=''}}
     catch(e){console.error(id,e);el.className='';el.innerHTML='<p>Couldn’t load this just now. Check your connection, then try again.</p><button style="margin-top:12px" data-act="retry">Try again</button>'}}));
   busy=false}
 
@@ -194,8 +255,11 @@ function show(){
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.go){if(b.dataset.go===(location.hash.slice(1)||'home'))show();else location.hash=b.dataset.go}
   else if(b.dataset.act==='retry')refresh();
+  else if(b.dataset.act==='account')openAccount(b.dataset.id);
+  else if(b.dataset.act==='cancel'){C.edit=null;drawCrm()}
+  else if(b.dataset.act==='edit'){if(C.saving)return;const same=C.edit&&C.edit.id===b.dataset.id&&C.edit.mode===b.dataset.mode;C.edit=same?null:{id:b.dataset.id,mode:b.dataset.mode};drawCrm()}
   else if(b.dataset.act==='relink'){try{localStorage.removeItem('hub_trading_url')}catch(x){}drop('trading');show()}});
-document.addEventListener('submit',e=>{e.preventDefault();let v=e.target.u.value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.crm)return crmSubmit(e.target);let v=e.target.u.value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;
   let u;try{u=new URL(v)}catch(x){}
   if(!u||u.protocol!=='https:'||!u.hostname.includes('.')){e.target.querySelector('[role=alert]').textContent='That doesn’t look like a web address. It should start with https://';return}
   try{localStorage.setItem('hub_trading_url',u.href)}catch(x){}drop('trading');show()});
