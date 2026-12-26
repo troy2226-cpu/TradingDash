@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dashboards">
+<title>My Dashboards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14171a;--panel:#1c2024;--raised:#262c32;--line:#30373d;--text:#eceef0;--muted:#a0a7ae;
+  --go:#4fa37b;--go-ink:#08150f;--go-text:#74c79f;--miss-text:#f08d7f;--warn:#e3a63e;--warn-ink:#1d1403}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+h1,h2,.big{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;margin:0;line-height:1.1}
+h1{font-size:34px}h2{font-size:23px}.big{font-size:56px;line-height:1;font-variant-numeric:tabular-nums}
+p{margin:0}.muted{color:var(--muted)}.sm{font-size:14px}.late{color:var(--miss-text)}.good{color:var(--go-text)}
+button,input{font:inherit;color:inherit}
+button,.btn{cursor:pointer;border:1px solid var(--line);background:var(--raised);border-radius:8px;min-height:44px;padding:9px 14px;touch-action:manipulation;color:var(--text);text-decoration:none;display:inline-block}
+:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;font-size:16px}
+.primary{background:var(--warn);border-color:var(--warn);color:var(--warn-ink);font-weight:600}
+nav{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 8px 0}
+nav>div{display:flex;max-width:1100px;margin:0 auto}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);font-weight:600;font-size:15px;min-height:50px;padding:6px 2px}
+nav button[aria-current=page]{color:var(--text);border-bottom-color:var(--warn)}
+#view{flex:1;min-height:0;position:relative}
+#home{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+#home>div{max-width:1100px;margin:0 auto;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+.cards{display:grid;gap:16px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:start}
+.card{background:var(--panel);border-radius:12px;padding:18px}
+.card .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.facts{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
+.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.mark{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;font-weight:600;font-size:14px}
+.mark.kept{background:var(--go);border-color:var(--go);color:var(--go-ink)}.mark.missed{background:#b8473a;border-color:#b8473a;color:#fff}
+.pane{position:absolute;inset:0;display:flex;flex-direction:column}
+.pane iframe{flex:1;width:100%;border:0;background:#fff}
+.panebar{flex:none;display:flex;justify-content:flex-end;gap:18px;padding:0 14px;border-bottom:1px solid var(--line)}
+.panebar a,.panebar button{background:none;border:0;padding:8px 0;min-height:40px;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.setup{max-width:520px;margin:0 auto;padding:28px 16px}.setup form{display:grid;gap:12px;margin-top:16px}
+@media(prefers-reduced-motion:no-preference){nav button{transition:color .15s}}
+</style>
+</head>
+<body>
+<nav aria-label="Dashboards"><div>
+  <button data-go="home">Home</button><button data-go="trading">Trading</button><button data-go="crm">CRM</button><button data-go="discipline">Discipline</button>
+</div></nav>
+<div id="view">
+  <main id="home"><div>
+    <h1 id="date"></h1>
+    <div class="cards">
+      <section class="card"><div class="head"><h2>Trading</h2><button data-go="trading">Open</button></div><div id="c-trading" class="muted">Loading…</div></section>
+      <section class="card"><div class="head"><h2>CRM</h2><button data-go="crm">Open</button></div><div id="c-crm" class="muted">Loading…</div></section>
+      <section class="card"><div class="head"><h2>Discipline</h2><button data-go="discipline">Open</button></div><div id="c-discipline" class="muted">Loading…</div></section>
+    </div>
+  </div></main>
+</div>
+
+<script>
+/* ============ LINKS ============ */
+const TRADING_URL='https://heroic-sunshine-22a3d3.netlify.app/';   // trading dashboard's web address
+const LINKS={crm:'/MGI-CRM/',discipline:'discipline.html'};
+const NAMES={trading:'Trading',crm:'CRM',discipline:'Discipline'};
+
+/* ============ DATA (this page only reads; it never changes anything) ============ */
+const TRADE_DB={url:'https://vdoclesxpvxdgkbuzspc.supabase.co',key:'sb_publishable_VtqdvbcMEETlzmUPf9q1SA_rXwkP4_U'};
+async function read(db,path,bearer){
+  const r=await fetch(db.url+'/rest/v1/'+path,{cache:'no-store',headers:{apikey:db.key,...(bearer?{Authorization:'Bearer '+db.key}:{})}});
+  if(!r.ok)throw new Error('Error '+r.status);return r.json()}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const at=s=>new Date(s+'T12:00:00');
+const plus=(s,n)=>{const d=at(s);d.setDate(d.getDate()+n);return iso(d)};
+const weekend=s=>at(s).getDay()%6===0;
+const nice=(s,o)=>at(s).toLocaleDateString('en-US',o||{weekday:'short',month:'short',day:'numeric'});
+const money=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+/* ============ TRADING: same math as the Game Plan on the trading dashboard ============ */
+const HOLIDAYS=new Set(['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24','2028-01-17','2028-02-21','2028-04-14','2028-05-29','2028-06-19','2028-07-04','2028-09-04','2028-11-23','2028-12-25']);
+const TRADING_DAYS=(()=>{const o=[];for(let d='2026-12-21';o.length<500;d=plus(d,1))if(!weekend(d)&&!HOLIDAYS.has(d))o.push(d);return o})();
+function nextGoal(rows,prefix,defPct,today){
+  const get=k=>rows.find(r=>r.day===prefix+k)||{},set=get('_settings');
+  const pct=parseFloat(set.p)||defPct,div=parseFloat(get('_div').p)||2;let bal=parseFloat(set.a)||2000,last=null;
+  for(const d of TRADING_DAYS){
+    const r=get(d),made=parseFloat(r.a),typed=parseFloat(r.p),done=!isNaN(made);
+    const play=!isNaN(typed)?Math.round(typed):Math.round(bal/div),goal=Math.round(play*pct/100);
+    last={d,play,goal,bal};
+    if(d>=today&&!done)return last;
+    bal+=done?made:goal}
+  return last}
+async function trading(today){
+  const rows=await read(TRADE_DB,'lt_tracker?select=day,p,a');
+  if(!rows.length)return'<p class="muted">Nothing entered in your long-term trackers yet.</p>';
+  const a=nextGoal(rows,'',25,today),b=nextGoal(rows,'B|',20,today);
+  return`<p class="muted">Day goal for ${nice(a.d)}</p><p class="big good">${money(a.goal)}</p>
+  <dl class="facts"><dt>Play size</dt><dd>${money(a.play)}</dd>
+  <dt>Stop at -20% of play</dt><dd class="late">${money(-a.play*.2)}</dd>
+  <dt>Balance if you hit it</dt><dd>${money(a.bal+a.goal)}</dd>
+  <dt>Goal 2 (Tracker 2)</dt><dd>${money(b.goal)}</dd></dl>`}
+
+/* ============ CRM: follow-ups due. Connection and account names come from the CRM page itself ============ */
+async function crm(today){
+  const res=await fetch(LINKS.crm,{cache:'no-store'});if(!res.ok)throw new Error('CRM page '+res.status);
+  const page=await res.text(),pick=re=>(page.match(re)||[])[1];
+  const db={url:pick(/SUPABASE_URL='([^']+)'/),key:pick(/SUPABASE_KEY='([^']+)'/)};
+  if(!db.url||!db.key)throw new Error('CRM connection not found');
+  const [row]=await read(db,'crm_data?id=eq.crm_main&select=data',true);
+  if(!row||!row.data)throw new Error('No CRM data');
+  const data=row.data,list=[];
+  const str='("(?:[^"\\\\]|\\\\.)*")',re=new RegExp('\\{id:(\\d+),company:'+str+'(?:,contact:'+str+')?(?:,phone:'+str+')?','g');
+  for(const m of page.matchAll(re)){const t=x=>x?JSON.parse(x):'';list.push({id:m[1],company:t(m[2]),phone:t(m[4])})}
+  const all=list.map(a=>({...a,...((data[a.id]||{}).infoOverride||{}),id:a.id})).concat(data.customAccounts||[]);
+  const due=[],soon=[];
+  for(const a of all){const f=String((data[a.id]||{}).followUp||'').split('/').map(Number);
+    if(f.length!==3||f.some(isNaN))continue;
+    const d=iso(new Date(f[2],f[0]-1,f[1],12)),x={...a,d};
+    if(d<=today)due.push(x);else if(d<=plus(today,7))soon.push(x)}
+  const by=(x,y)=>x.d<y.d?-1:x.d>y.d?1:String(x.company).localeCompare(y.company);due.sort(by);soon.sort(by);
+  const show=(due.length?due:soon).slice(0,5),late=due.filter(x=>x.d<today).length,todo=(data.todos||[]).length;
+  const li=x=>{const tel=String(x.phone||'').replace(/[^\d+]/g,'');
+    return`<li><div class="grow"><b>${esc(x.company)}</b><div class="sm ${x.d<today?'late':'muted'}">${x.d<today?'Was due '+nice(x.d):x.d===today?'Due today':nice(x.d)}</div></div>${tel?`<a class="btn" href="tel:${tel}" aria-label="Call ${esc(x.company)}">Call</a>`:''}</li>`};
+  return`<p class="muted">Follow-ups due</p><p class="big">${due.length}</p>
+  <p class="sm" style="margin-top:6px">${late?`<span class="late">${late} overdue</span>, `:''}${soon.length} more in the next 7 days</p>
+  ${show.length?`<ul>${show.map(li).join('')}</ul>`:''}${due.length>5?`<p class="sm muted">And ${due.length-5} more in your CRM.</p>`:''}
+  ${todo?`<p class="sm muted" style="margin-top:10px">${plural(todo,'item')} on your CRM to-do list</p>`:''}`}
+
+/* ============ DISCIPLINE: today's rules and to-dos ============ */
+async function discipline(today){
+  const [rules,logs,days,todos]=await Promise.all([read(TRADE_DB,'discipline_rules?select=*&order=sort'),read(TRADE_DB,'discipline_logs?select=*&log_date=eq.'+today),
+    read(TRADE_DB,'discipline_days?select=*&log_date=eq.'+today),read(TRADE_DB,'discipline_todos?select=*&done_on=is.null&order=created_on')]);
+  const off=days[0]&&days[0].day_off,on=rules.filter(r=>r.created_on<=today&&(!r.ended_on||today<r.ended_on));
+  const st=on.map(r=>{const l=logs.find(x=>x.rule_id===r.id)||{};return{r,s:l.status||'open',amt:+l.amount||0}});
+  const count=st.filter(x=>x.s!=='na').length,kept=st.filter(x=>x.s==='kept').length;
+  const list=todos.length?`<p class="muted" style="margin-top:14px">To-do</p><ul style="margin-top:2px">${todos.map(t=>`<li><div class="grow">${esc(t.title)}</div></li>`).join('')}</ul>`:'<p class="sm muted" style="margin-top:14px">No open to-dos.</p>';
+  if(weekend(today)||off)return`<p class="big">Off</p><p class="muted" style="margin-top:6px">${off?'Marked as a day off.':'Weekend. No rules today.'}</p>${list}`;
+  return`<p class="muted">Rules kept today</p><p class="big ${count&&kept===count?'good':''}">${kept} of ${count}</p>
+  <ul>${st.map(({r,s,amt})=>`<li><span class="mark ${s}" role="img" aria-label="${{kept:'Kept',missed:'Missed',na:'Did not apply'}[s]||'Not marked yet'}">${{kept:'✓',missed:'✕',na:'–'}[s]||''}</span><div class="grow">${esc(r.name)}</div>${r.target&&s==='open'&&amt?`<span class="sm muted">${amt} of ${r.target}</span>`:''}</li>`).join('')}</ul>${list}`}
+
+/* ============ PAGE ============ */
+let busy=false;
+async function refresh(){
+  if(busy)return;busy=true;const today=iso(new Date());
+  $('#date').textContent=nice(today,{weekday:'long',month:'long',day:'numeric'});
+  await Promise.all([['trading',trading],['crm',crm],['discipline',discipline]].map(async([id,fn])=>{const el=$('#c-'+id);
+    try{el.innerHTML=await fn(today);el.className=''}
+    catch(e){console.error(id,e);el.className='';el.innerHTML='<p>Couldn’t load this just now. Check your connection, then try again.</p><button style="margin-top:12px" data-act="retry">Try again</button>'}}));
+  busy=false}
+
+const panes={};let current=null;
+const savedLink=()=>{try{return localStorage.getItem('hub_trading_url')||''}catch(e){return''}};
+const linkFor=k=>k==='trading'?(TRADING_URL||savedLink()):LINKS[k];
+function build(k){
+  const p=document.createElement('div');p.className='pane';const url=linkFor(k);
+  if(!url)p.innerHTML=`<div class="setup"><h1>Add your trading link</h1><p class="muted" style="margin-top:8px">Open your trading dashboard the way you normally do, copy its web address, and paste it here. You do this once on each device.</p>
+    <form><input type="text" inputmode="url" autocapitalize="off" autocorrect="off" name="u" aria-label="Trading dashboard web address" placeholder="https://your-site.netlify.app"><button class="primary">Save</button><p class="late sm" role="alert"></p></form></div>`;
+  else p.innerHTML=`<div class="panebar">${k==='trading'&&!TRADING_URL?'<button data-act="relink">Change link</button>':''}<a href="${esc(url)}" target="_blank" rel="noopener">Open full page</a></div><iframe title="${NAMES[k]} dashboard" src="${esc(url)}" allow="clipboard-write"></iframe>`;
+  $('#view').append(p);panes[k]={el:p,left:0}}
+function drop(k){if(panes[k]){panes[k].el.remove();delete panes[k]}}
+function show(){
+  let k=location.hash.slice(1);if(!NAMES[k])k='home';
+  if(panes[current]&&current!==k)panes[current].left=Date.now();
+  // A dashboard left alone for 10 minutes reloads, so you never work on old numbers.
+  if(k!==current&&panes[k]&&panes[k].left&&Date.now()-panes[k].left>600000)drop(k);
+  if(k!=='home'&&!panes[k])build(k);
+  $('#home').hidden=k!=='home';for(const n in panes)panes[n].el.hidden=n!==k;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.go===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  current=k;if(k==='home')refresh()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go){if(b.dataset.go===(location.hash.slice(1)||'home'))show();else location.hash=b.dataset.go}
+  else if(b.dataset.act==='retry')refresh();
+  else if(b.dataset.act==='relink'){try{localStorage.removeItem('hub_trading_url')}catch(x){}drop('trading');show()}});
+document.addEventListener('submit',e=>{e.preventDefault();let v=e.target.u.value.trim();if(v&&!/^https?:\/\//i.test(v))v='https://'+v;
+  let u;try{u=new URL(v)}catch(x){}
+  if(!u||u.protocol!=='https:'||!u.hostname.includes('.')){e.target.querySelector('[role=alert]').textContent='That doesn’t look like a web address. It should start with https://';return}
+  try{localStorage.setItem('hub_trading_url',u.href)}catch(x){}drop('trading');show()});
+addEventListener('hashchange',show);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&current==='home')refresh()});
+show();
+</script>
+</body>
+</html>
