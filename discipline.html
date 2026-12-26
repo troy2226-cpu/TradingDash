@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Discipline">
+<title>Discipline Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#14171a; --panel:#1c2024; --raised:#262c32; --line:#30373d;
+  --text:#eceef0; --muted:#a0a7ae;
+  --go:#4fa37b; --go-ink:#08150f; --go-text:#74c79f;
+  --miss:#b8473a; --miss-text:#f08d7f;
+  --warn:#e3a63e; --warn-ink:#1d1403;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+main,header{max-width:720px;margin:0 auto;padding-left:16px;padding-right:16px}
+header{padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:12px}
+h1,h2,h3,.cond{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;margin:0;line-height:1.1}
+h1{font-size:34px} h2{font-size:23px} h3{font-size:20px}
+p{margin:0} .muted{color:var(--muted)} .sm{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--raised);border-radius:8px;min-height:44px;padding:8px 14px;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+.primary{background:var(--warn);border-color:var(--warn);color:var(--warn-ink);font-weight:600}
+.plain{background:none;border-color:transparent;color:var(--muted)}
+section{margin:0 0 28px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.panel{background:var(--panel);border-radius:12px;padding:16px}
+.row{display:flex;gap:8px;align-items:center}
+.wrap{flex-wrap:wrap} .grow{flex:1;min-width:0}
+
+.week{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.cell{border-radius:8px;border:1px solid var(--line);background:var(--panel);text-align:center;padding:7px 2px;min-height:58px;line-height:1.2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
+.cell b{font-size:17px;font-weight:600}
+.cell.green{background:var(--go);border-color:var(--go);color:var(--go-ink)}
+.cell.red{background:var(--miss);border-color:var(--miss);color:#fff}
+.cell.today{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--warn)}
+.cell.none,.cell.off,.cell.weekend{color:var(--muted)}
+
+.focus{border:1px solid var(--warn)}
+.dots{display:flex;gap:6px;margin:12px 0}
+.dots i{flex:1;height:8px;border-radius:4px;background:var(--raised)} .dots i.on{background:var(--go)}
+
+.rule{padding:14px 0;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0;padding-top:0}.rule:last-child{padding-bottom:0}
+.rule .name{font-weight:600;overflow-wrap:anywhere}
+.mark{width:48px;padding:0;font-size:19px;font-weight:600}
+.mark.na{font-size:13px}
+.mark.kept[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--go-ink)}
+.mark.missed[aria-pressed=true]{background:var(--miss);border-color:var(--miss);color:#fff}
+.mark.na[aria-pressed=true]{background:var(--muted);border-color:var(--muted);color:var(--bg)}
+.count{display:grid;grid-template-columns:52px 1fr 52px;gap:10px;align-items:center;margin-top:10px}
+.count button{padding:0;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--raised);overflow:hidden}.bar i{display:block;height:100%;background:var(--go);border-radius:4px}
+.count .n{font-size:14px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:40px;padding:6px 12px;font-size:14px;border-radius:20px}
+.chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{text-align:center;font-size:12px;color:var(--muted);padding-bottom:2px}
+.cal button.cell{padding:4px 0;min-height:56px;width:100%}
+.cal .sel{outline:2px solid var(--text);outline-offset:1px}
+.cal .weekend{background:none;border-color:transparent;opacity:.65}
+
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.nums b{display:block;font:700 34px/1 'Barlow Condensed',sans-serif}
+.strip{display:flex;gap:3px;margin:10px 0 8px}
+.strip i{flex:1;height:22px;border-radius:4px;background:var(--raised);font:600 12px/22px Inter,sans-serif;text-align:center}
+.strip .k{background:var(--go);color:var(--go-ink)}.strip .m{background:var(--miss);color:#fff}.strip .x{color:var(--muted)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;text-align:right}
+.seg{display:flex;gap:4px}.seg button{flex:1;padding:6px;font-size:14px}.seg [aria-pressed=true]{background:var(--text);color:var(--bg)}
+
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav div{max-width:720px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{background:none;border:0;color:var(--muted);font-weight:500;min-height:48px;padding:0}
+nav button[aria-current=page]{color:var(--text);box-shadow:inset 0 3px var(--warn);border-radius:0}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:var(--text);color:var(--bg);border-radius:8px;padding:12px 16px;z-index:9}
+#toast:empty{display:none}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:12px}label input,label select,label textarea{margin-top:4px;color:var(--text);font-size:16px}
+label.check{display:flex;gap:10px;align-items:center;color:var(--text)}label.check input{width:22px;height:22px;margin:0;flex:none}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px;font-size:12px;max-height:180px;overflow:auto}
+ol{padding-left:22px}li{margin-bottom:10px} a{color:var(--warn)}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="app"><p class="muted">Loading your tracker…</p></main>
+<nav id="nav" hidden><div>
+<button data-act="tab" data-v="today">Today</button><button data-act="tab" data-v="calendar">Calendar</button>
+<button data-act="tab" data-v="stats">Stats</button><button data-act="tab" data-v="rules">Rules</button></div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="text/plain" id="sql">
+create table if not exists discipline_rules (
+  id text primary key,
+  name text not null,
+  category text not null default 'Other',
+  target numeric,
+  unit text,
+  step numeric,
+  allow_na boolean not null default false,
+  plan text,
+  sort integer not null default 0,
+  created_on date not null,
+  ended_on date
+);
+create table if not exists discipline_logs (
+  log_date date not null,
+  rule_id text not null references discipline_rules(id),
+  status text not null check (status in ('open','kept','missed','na')),
+  amount numeric,
+  reason text,
+  updated_at timestamptz not null default now(),
+  primary key (log_date, rule_id)
+);
+create table if not exists discipline_days (
+  log_date date primary key,
+  committed_at timestamptz,
+  day_off boolean not null default false
+);
+create table if not exists discipline_todos (
+  id text primary key,
+  title text not null,
+  created_on date not null,
+  done_on date
+);
+create table if not exists discipline_reviews (
+  week_start date primary key,
+  fix text not null
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['discipline_rules','discipline_logs','discipline_days','discipline_todos','discipline_reviews'] loop
+    execute format('grant select, insert, update, delete on %I to anon, authenticated', t);
+    execute format('alter table %I enable row level security', t);
+    execute format('drop policy if exists dashboard_access on %I', t);
+    execute format('create policy dashboard_access on %I for all to anon, authenticated using (true) with check (true)', t);
+  end loop;
+end $$;
+
+insert into discipline_rules (id, name, category, target, unit, step, allow_na, sort, created_on) values
+  ('calls',   '8 calls',                     'Work',    8,    'calls',    1,    false, 1, '2026-12-25'),
+  ('pushups', '100 push-ups',                'Fitness', 100,  'push-ups', 25,   false, 2, '2026-12-25'),
+  ('situps',  '300 sit-ups',                 'Fitness', 300,  'sit-ups',  50,   false, 3, '2026-12-25'),
+  ('walk',    '30-minute walk',              'Fitness', 30,   'minutes',  10,   false, 4, '2026-12-25'),
+  ('stop',    '-20% stop on every trade',    'Trading', null, null,       null, true,  5, '2026-12-25'),
+  ('target',  'Stopped when I hit my day target', 'Trading', null, null,  null, true,  6, '2026-12-25')
+on conflict (id) do nothing;
+
+notify pgrst, 'reload schema';
+</script>
+
+<script>
+/* ============ CONNECTION (same Supabase project as your other dashboards) ============ */
+const SUPABASE_URL='https://vdoclesxpvxdgkbuzspc.supabase.co';
+const SUPABASE_KEY='sb_publishable_VtqdvbcMEETlzmUPf9q1SA_rXwkP4_U';
+const OFFICIAL_START='2026-12-28';   // blank days before this never count against you
+const MAX_TODOS=3, FOCUS_GOAL=5, FOCUS_WINDOW=10, FOCUS_MIN=3;
+const REASONS={
+  Trading:['Chasing a loss','Got greedy','Hoped it would turn','Bored','Impatient','Distracted'],
+  Other:['Tired','Too busy','Put it off','Forgot','Traveling','Didn’t feel like it']};
+
+/* ============ DATABASE ============ */
+async function api(path,opt={}){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...opt,cache:'no-store',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',...(opt.headers||{})}});
+  if(!r.ok){const b=await r.json().catch(()=>({}));const e=new Error(b.message||('Error '+r.status));e.code=b.code;e.status=r.status;throw e}
+  const t=await r.text();return t?JSON.parse(t):null}
+async function all(table,order){let out=[],page;
+  do{page=await api(`${table}?select=*&order=${order}&limit=1000&offset=${out.length}`);out=out.concat(page)}while(page.length===1000);
+  return out}
+let queue=Promise.resolve(),pending=0,failed=false;
+// Saves run one at a time. If one fails, the page reloads what is really stored, so the screen never shows something that didn't save.
+function save(fn){pending++;queue=queue.then(fn).catch(e=>{failed=true;console.error(e)}).then(()=>{
+  if(--pending===0&&failed){failed=false;toast('That didn’t save. Check your connection and try again.');load()}});}
+const upsert=(t,key,row)=>save(()=>api(`${t}?on_conflict=${key}`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)}));
+const removeRow=(t,id)=>save(()=>api(`${t}?id=eq.${encodeURIComponent(id)}`,{method:'DELETE'}));
+
+/* ============ DATES ============ */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const dow=s=>dt(s).getDay(), isWeekend=s=>dow(s)%6===0;
+const monday=s=>add(s,-((dow(s)+6)%7));
+const fmt=(s,o)=>dt(s).toLocaleDateString('en-US',o);
+const workdays=(a,b)=>{const o=[];for(let d=a;d<=b;d=add(d,1))if(!isWeekend(d))o.push(d);return o};
+let today=iso(new Date());
+
+/* ============ STATE + RULES OF THE GAME ============ */
+let S=null, ui={tab:'today',month:null,day:null,fixing:false,range:'10',edit:null,plan:false,other:null,retire:null};
+const active=(r,d)=>r.created_on<=d&&(!r.ended_on||d<r.ended_on);
+const rulesOn=d=>S.rules.filter(r=>active(r,d));
+const log=(d,id)=>S.logs[d]&&S.logs[d][id];
+// kept / missed / na / open (today, not marked yet) / blank (past day never marked: counts as missed)
+function stat(r,d){const l=log(d,r.id),s=l&&l.status;return s&&s!=='open'?s:(d<today?'blank':'open')}
+const isMiss=s=>s==='missed'||s==='blank';
+function startDate(){const ds=[...Object.keys(S.logs),...Object.keys(S.days)].sort();return ds.length&&ds[0]<OFFICIAL_START?ds[0]:OFFICIAL_START}
+const tracked=()=>workdays(startDate(),today).filter(d=>!(S.days[d]&&S.days[d].day_off));
+function day(d){
+  if(isWeekend(d))return{c:'weekend'};
+  if(d>today||d<startDate())return{c:'none'};
+  if(S.days[d]&&S.days[d].day_off)return{c:'off'};
+  const st=rulesOn(d).map(r=>stat(r,d)),k=st.filter(s=>s==='kept').length,m=st.filter(isMiss).length,o=st.filter(s=>s==='open').length;
+  if(!st.length)return{c:'none'};
+  if(!k&&!m&&!o)return{c:'off'};
+  return{c:m?'red':o?'open':'green',k,m,o,t:k+m+o}}
+function ruleStats(r,days){
+  let k=0,m=0,na=0,blank=0,run=0,best=0;const wd={},why={};
+  for(const d of days){if(!active(r,d))continue;const s=stat(r,d);
+    if(s==='kept'){k++;run++;best=Math.max(best,run)}
+    else if(isMiss(s)){m++;run=0;wd[dow(d)]=(wd[dow(d)]||0)+1;if(s==='blank')blank++;const w=s==='blank'?'Never logged it':(log(d,r.id).reason);if(w)why[w]=(why[w]||0)+1}
+    else if(s==='na')na++}
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
+  return{k,m,na,run,best,n:k+m,rate:k+m?k/(k+m):null,wd:top(wd),why:top(why)}}
+// Replays history: weakest rule over the last 10 workdays becomes the focus and stays until it is kept 5 times in a row.
+function focus(){const days=tracked();let f=null;
+  const pick=(i,skip)=>{const w=days.slice(Math.max(0,i-FOCUS_WINDOW+1),i+1);let b=null;
+    for(const r of rulesOn(today)){if(r.id===skip)continue;const s=ruleStats(r,w);if(s.n<FOCUS_MIN||!s.m)continue;if(!b||s.rate<b.rate)b={r,rate:s.rate,run:0}}return b};
+  days.forEach((d,i)=>{
+    if(f&&active(f.r,d)){const s=stat(f.r,d);if(s==='kept')f.run++;else if(isMiss(s))f.run=0;
+      if(f.run>=FOCUS_GOAL){const was=f.r.id;f=pick(i,was)}}
+    else if(d<today)f=pick(i)});
+  return f}
+function greenRun(){let run=0,best=0,g=0,n=0;for(const d of tracked()){const x=day(d);if(x.c==='green'){g++;n++;run++;best=Math.max(best,run)}else if(x.c==='red'){n++;run=0}}return{run,best,g,n}}
+
+/* ============ VIEWS ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>x==null?'–':Math.round(x*100)+'%';
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const sign={green:'✓',red:'✕',open:'•',off:'Off',none:'',weekend:''};
+const said={green:'all rules kept',red:'missed',open:'in progress',off:'day off',none:'not tracked',weekend:'weekend'};
+let toastT;function toast(m){$('#toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').textContent='',4500)}
+
+function ruleRow(r,d){
+  const l=log(d,r.id)||{},s=stat(r,d),amt=+l.amount||0,k=ruleStats(r,tracked());
+  const b=(v,t,a)=>`<button class="mark ${v}" data-act="mark" data-id="${esc(r.id)}" data-d="${d}" data-v="${v}" aria-pressed="${s===v}" aria-label="${a}: ${esc(r.name)}">${t}</button>`;
+  const list=REASONS[r.category]||REASONS.Other,custom=l.reason&&!list.includes(l.reason);
+  return`<div class="rule"><div class="row"><div class="grow"><div class="name">${esc(r.name)}</div>
+    <div class="sm muted">${s==='blank'?'Never logged, counts as missed':k.n?(k.run?`Kept ${k.run} in a row`:`Kept ${k.k} of ${k.n}`):esc(r.category)}</div></div>
+    ${b('kept','✓','Kept')}${b('missed','✕','Missed')}${r.allow_na?b('na','N/A','Did not apply'):''}</div>
+  ${r.target?`<div class="count"><button data-act="amt" data-id="${esc(r.id)}" data-d="${d}" data-v="-1" aria-label="Take off ${r.step}">−${r.step}</button>
+    <div><div class="n">${amt} of ${r.target} ${esc(r.unit||'')}</div><div class="bar"><i style="width:${Math.min(100,amt/r.target*100)}%"></i></div></div>
+    <button data-act="amt" data-id="${esc(r.id)}" data-d="${d}" data-v="1" aria-label="Add ${r.step}">+${r.step}</button></div>`:''}
+  ${s==='missed'?`<div class="chips" role="group" aria-label="What happened?">${list.map(x=>`<button class="chip" data-act="why" data-id="${esc(r.id)}" data-d="${d}" data-v="${esc(x)}" aria-pressed="${l.reason===x}">${esc(x)}</button>`).join('')}
+    <button class="chip" data-act="other" data-id="${esc(r.id)}" data-d="${d}" aria-pressed="${!!custom}">${custom?esc(l.reason):'Other…'}</button></div>
+    ${ui.other===r.id+d?`<form class="row" style="margin-top:8px" data-form="why" data-id="${esc(r.id)}" data-d="${d}"><input type="text" name="v" maxlength="80" aria-label="What happened?" placeholder="What happened?" value="${custom?esc(l.reason):''}"><button>Save</button></form>`:''}`:''}</div>`}
+
+function focusCard(){const f=focus();
+  if(!f){const n=tracked().filter(d=>d<today).length;return n<FOCUS_MIN?`<section class="panel"><h2>Focus rule</h2><p class="sm muted" style="margin-top:6px">After ${FOCUS_MIN} days of tracking, your weakest rule shows up here until you fix it.</p></section>`
+    :`<section class="panel"><h2>No weak rule right now</h2><p class="sm muted" style="margin-top:6px">You’ve kept everything lately. The next one to slip will show up here.</p></section>`}
+  const s=ruleStats(f.r,tracked().slice(-FOCUS_WINDOW));
+  return`<section class="panel focus"><p class="sm muted">Your weakest rule. Fix this one first.</p><h2 style="font-size:28px;margin-top:4px">${esc(f.r.name)}</h2>
+  <p class="sm" style="margin-top:6px">Kept ${s.k} of the last ${s.n}.${s.why?` Usual reason: ${esc(s.why[0].toLowerCase())}.`:''}</p>
+  <div class="dots" role="img" aria-label="${f.run} of ${FOCUS_GOAL} in a row">${[...Array(FOCUS_GOAL)].map((_,i)=>`<i class="${i<f.run?'on':''}"></i>`).join('')}</div>
+  <p class="sm muted">${f.run} of ${FOCUS_GOAL} in a row to clear it</p>
+  ${ui.plan?`<form data-form="plan" data-id="${esc(f.r.id)}" style="margin-top:12px"><label>My plan when I’m tempted to skip it<textarea name="v" maxlength="240" placeholder="When my stop hits, I close the trade and stand up.">${esc(f.r.plan||'')}</textarea></label><button class="primary">Save plan</button></form>`
+  :f.r.plan?`<p style="margin-top:12px"><b>My plan:</b> ${esc(f.r.plan)}</p><button class="plain sm" style="padding:0" data-act="plan">Change plan</button>`
+  :`<button style="margin-top:12px" data-act="plan">Write a plan for it</button>`}</section>`}
+
+function todos(){const open=S.todos.filter(t=>!t.done_on),done=S.todos.filter(t=>t.done_on===today);
+  const item=t=>{const late=Math.max(0,workdays(t.created_on,today).length-1);return`<div class="rule row"><button class="mark kept" data-act="done" data-id="${t.id}" aria-pressed="${!!t.done_on}" aria-label="Done: ${esc(t.title)}">${t.done_on?'✓':''}</button>
+    <div class="grow"><div style="overflow-wrap:anywhere;${t.done_on?'text-decoration:line-through;color:var(--muted)':''}">${esc(t.title)}</div>${!t.done_on&&late?`<div class="sm" style="color:var(--miss-text)">Slipped ${plural(late,'workday')}</div>`:''}</div>
+    <button class="plain" data-act="deltodo" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button></div>`};
+  return`<section><div class="head"><h2>To-do</h2><span class="sm muted">${open.length} of ${MAX_TODOS} open</span></div><div class="panel">
+  ${[...open,...done].map(item).join('')||'<p class="sm muted">Pick up to three things that have to get done today.</p>'}
+  ${open.length<MAX_TODOS?`<form class="row" data-form="todo" style="margin-top:14px"><input type="text" name="v" maxlength="120" placeholder="Add a to-do" aria-label="Add a to-do"><button>Add</button></form>`:`<p class="sm muted" style="margin-top:14px">Finish or delete one before adding another.</p>`}</div></section>`}
+
+function review(){const w=monday(today),days=workdays(w,add(w,4)).filter(d=>d<=today&&d>=startDate());if(!days.length)return'';
+  const g=days.filter(d=>day(d).c==='green').length,n=days.filter(d=>['green','red'].includes(day(d).c)).length;
+  const worst=S.rules.map(r=>({r,s:ruleStats(r,days.filter(d=>tracked().includes(d)))})).filter(x=>x.s.m).sort((a,b)=>b.s.m-a.s.m)[0],cur=S.reviews[w];
+  return`<section class="panel"><h2>Friday review</h2><p style="margin:8px 0 14px">${n?`${g} green ${g===1?'day':'days'} out of ${n}.`:'No finished days yet.'} ${worst?`Most missed: ${esc(worst.r.name)} (${worst.s.m}).`:''}</p>
+  <form data-form="review"><label>One thing I’ll fix next week<textarea name="v" maxlength="240">${esc(cur||'')}</textarea></label><button class="primary">${cur?'Update':'Save for Monday'}</button></form></section>`}
+
+function vToday(){
+  const x=day(today),wk=monday(today),D=S.days[today]||{},fix=S.reviews[add(wk,-7)],wkend=isWeekend(today),pre=today<startDate()&&!wkend;
+  const rs=rulesOn(today),st=rs.map(r=>stat(r,today)),kept=st.filter(s=>s==='kept').length,left=st.filter(s=>s==='open').length,miss=st.filter(isMiss).length;
+  const head=wkend?'Weekend. No rules today.':D.day_off?'Day off':!left?(miss?`${kept} kept, ${miss} missed`:'Every rule kept'):`${kept} kept, ${miss?miss+' missed, ':''}${left} to go`;
+  $('#top').innerHTML=`<p class="muted">${fmt(today,{weekday:'long',month:'long',day:'numeric'})}</p><h1>${head}</h1>
+   <div class="week">${workdays(wk,add(wk,4)).map(d=>{const y=day(d);return`<div class="cell ${y.c} ${d===today?'today':''}" role="img" aria-label="${fmt(d,{weekday:'long'})}: ${said[y.c]}"><span>${fmt(d,{weekday:'short'})}</span><b>${sign[y.c]||'–'}</b></div>`}).join('')}</div>`;
+  const rev=[5,6,0].includes(dow(today))?review():'';
+  if(wkend)return rev+todos();
+  return`${fix?`<section class="panel"><p class="sm muted">This week I’m fixing</p><p style="margin-top:4px;font-weight:600">${esc(fix)}</p></section>`:''}
+  ${pre?`<section class="panel"><b>Tracking starts Monday, December 28.</b><p class="sm muted" style="margin-top:4px">Want to start sooner? Mark a rule today and day one is today.</p></section>`:''}
+  ${D.day_off?`<section class="panel"><p>Today doesn’t count for or against you.</p><button style="margin-top:12px" data-act="off">Turn tracking back on</button></section>`:`
+  ${pre?'':D.committed_at?`<section><p class="sm" style="color:var(--go-text)">✓ Committed at ${new Date(D.committed_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p></section>`
+    :`<section><button class="primary" style="width:100%;min-height:54px" data-act="commit">I’m keeping all ${rs.length} rules today</button></section>`}
+  ${focusCard()}
+  <section><div class="head"><h2 style="white-space:nowrap">Today’s rules</h2><span class="sm muted">Blank at midnight = missed</span></div><div class="panel">${rs.map(r=>ruleRow(r,today)).join('')||'<p>No rules yet. Add one in the Rules tab.</p>'}</div></section>`}
+  ${todos()}${rev}
+  ${D.day_off?'':`<button class="plain" data-act="off">Holiday or sick? Mark today as a day off</button>`}`}
+
+function vCalendar(){
+  ui.month=ui.month||today.slice(0,7);const first=ui.month+'-01',f=dt(first),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),g=greenRun();
+  $('#top').innerHTML=`<h1>Calendar</h1><p class="muted">${g.n?`${g.g} green, ${g.n-g.g} red since ${fmt(startDate(),{month:'short',day:'numeric'})}`:'Your first day will show up here.'}</p>`;
+  let cells='';for(let i=0;i<f.getDay();i++)cells+='<span></span>';
+  for(let i=1;i<=n;i++){const d=ui.month+'-'+String(i).padStart(2,'0'),x=day(d),tap=['green','red','open','off'].includes(x.c);
+    cells+=`<button class="cell ${x.c} ${d===today?'today':''} ${ui.day===d?'sel':''}" ${tap?`data-act="day" data-v="${d}"`:'disabled'} aria-label="${fmt(d,{month:'long',day:'numeric'})}: ${said[x.c]}${x.t?`, ${x.k} of ${x.t}`:''}"><b>${i}</b><span>${x.t?`${x.c==='open'?'':sign[x.c]+' '}${x.k}/${x.t}`:x.c==='off'?'Off':''}</span></button>`}
+  let det='';if(ui.day){const x=day(ui.day),rs=rulesOn(ui.day);det=`<section><div class="head"><h2>${fmt(ui.day,{weekday:'long',month:'long',day:'numeric'})}</h2><button data-act="fixday">${ui.fixing?'Done':'Fix this day'}</button></div><div class="panel">
+   ${x.c==='off'&&!ui.fixing?'<p>Day off</p>':ui.fixing?((S.days[ui.day]||{}).day_off?'':rs.map(r=>ruleRow(r,ui.day)).join(''))+`<button style="margin-top:14px" data-act="off" data-v="${ui.day}">${(S.days[ui.day]||{}).day_off?'Track this day after all':'Make this a day off'}</button>`
+   :rs.map(r=>{const s=stat(r,ui.day),l=log(ui.day,r.id)||{};return`<div class="rule row"><div class="grow"><div class="name">${esc(r.name)}</div>${isMiss(s)?`<div class="sm muted">${s==='blank'?'Never logged':esc(l.reason||'No reason given')}${r.target&&l.amount?` · got to ${+l.amount} of ${r.target}`:''}</div>`:''}</div><b style="color:${s==='kept'?'var(--go-text)':isMiss(s)?'var(--miss-text)':'var(--muted)'}">${{kept:'✓ Kept',na:'N/A',open:'Not yet'}[s]||'✕ Missed'}</b></div>`}).join('')}</div></section>`}
+  return`<section><div class="head" style="align-items:center"><button data-act="month" data-v="-1" aria-label="Previous month">‹</button><h2>${fmt(first,{month:'long',year:'numeric'})}</h2><button data-act="month" data-v="1" aria-label="Next month">›</button></div>
+  <div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
+  <p class="sm muted" style="margin-top:12px">Green means every rule was kept. One miss turns the day red. Tap a day to see why.</p></section>${det}`}
+
+function vStats(){
+  const allD=tracked(),days=ui.range==='all'?allD:allD.slice(-ui.range),g=greenRun(),last=allD.slice(-10);
+  const rows=rulesOn(today).map(r=>({r,s:ruleStats(r,days),a:ruleStats(r,allD)})).sort((a,b)=>(a.s.rate??2)-(b.s.rate??2));
+  $('#top').innerHTML=`<h1>Stats</h1><p class="muted">Weakest rule first</p>`;
+  return`<section class="panel nums"><div><b>${g.run}</b><span class="sm muted">green days in a row</span></div><div><b>${g.best}</b><span class="sm muted">best run</span></div><div><b>${g.n?pct(g.g/g.n):'–'}</b><span class="sm muted">of all days green</span></div></section>
+  <section class="seg" role="group" aria-label="Time range">${[['10','2 weeks'],['22','1 month'],['all','All time']].map(([v,t])=>`<button data-act="range" data-v="${v}" aria-pressed="${ui.range===v}">${t}</button>`).join('')}</section>
+  ${rows.map(({r,s,a})=>`<section class="panel" style="margin-bottom:12px"><div class="head" style="margin:0"><h3 class="grow">${esc(r.name)}</h3><span class="cond" style="font-size:28px">${pct(s.rate)}</span></div>
+   <div class="strip" role="img" aria-label="Last ${last.length} workdays: ${last.map(d=>fmt(d,{month:'short',day:'numeric'})+' '+({kept:'kept',na:'not applicable',open:'not marked yet'}[active(r,d)?stat(r,d):'na']||'missed')).join(', ')}">${last.map(d=>{const q=active(r,d)?stat(r,d):'na';return`<i class="${q==='kept'?'k':isMiss(q)?'m':'x'}" title="${fmt(d,{weekday:'short',month:'short',day:'numeric'})}">${q==='kept'?'✓':isMiss(q)?'✕':'–'}</i>`}).join('')}</div>
+   <dl><dt>Kept / missed</dt><dd>${s.k} / ${s.m}${s.na?` (${s.na} N/A)`:''}</dd><dt>In a row now</dt><dd>${a.run}</dd><dt>Best run</dt><dd>${a.best}</dd>
+   <dt>Toughest day</dt><dd>${s.wd&&s.wd[1]>1?['','Monday','Tuesday','Wednesday','Thursday','Friday'][s.wd[0]]+` (${s.wd[1]} misses)`:'–'}</dd><dt>Top reason</dt><dd>${s.why?esc(s.why[0])+(s.why[1]>1?` (${s.why[1]}×)`:''):'–'}</dd></dl></section>`).join('')}
+  <p class="sm muted">Colored boxes show your last 10 workdays, oldest to newest.</p>`}
+
+function ruleForm(r){return`<form data-form="rule" data-id="${esc(r.id||'')}" class="panel" style="margin-bottom:12px">
+  <label>Rule<input type="text" name="name" required maxlength="80" value="${esc(r.name)}" placeholder="Done trading by noon"></label>
+  <label>Category<select name="category">${['Trading','Work','Fitness','Other'].map(c=>`<option ${r.category===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <div class="row"><label class="grow">Daily number (optional)<input type="number" name="target" min="1" step="any" inputmode="decimal" value="${r.target??''}"></label><label class="grow">Counted in<input type="text" name="unit" maxlength="20" value="${esc(r.unit)}" placeholder="calls"></label></div>
+  <label>Each + tap adds<input type="number" name="step" min="1" step="any" inputmode="decimal" value="${r.step??''}" placeholder="1"></label>
+  <label class="check"><input type="checkbox" name="allow_na" ${r.allow_na?'checked':''}>Some days it won’t apply (adds an N/A button)</label>
+  <div class="row wrap"><button class="primary">${r.id?'Save':'Add rule'}</button><button type="button" class="plain" data-act="edit" data-v="">Cancel</button>${r.id?`<button type="button" class="plain" style="color:var(--miss-text)" data-act="retire" data-id="${esc(r.id)}">${ui.retire===r.id?'Tap again to retire it':'Retire rule'}</button>`:''}</div></form>`}
+function vRules(){const rs=rulesOn(today);
+  $('#top').innerHTML=`<h1>Rules</h1><p class="muted">${plural(rs.length,'rule')}, Monday to Friday</p>`;
+  return rs.map(r=>ui.edit===r.id?ruleForm(r):`<div class="panel row" style="margin-bottom:8px"><div class="grow"><div class="name" style="font-weight:600">${esc(r.name)}</div><div class="sm muted">${esc(r.category)}</div></div><button data-act="edit" data-v="${esc(r.id)}">Edit</button></div>`).join('')
+  +(ui.edit==='new'?ruleForm({}):`<button class="primary" style="width:100%;margin-top:8px" data-act="edit" data-v="new">Add a rule</button>`)
+  +`<p class="sm muted" style="margin-top:16px">New rules count from today. Retired rules keep their history on the calendar.</p>`}
+
+function render(){if(!S)return;$('#nav').hidden=false;
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v===ui.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('#app').innerHTML={today:vToday,calendar:vCalendar,stats:vStats,rules:vRules}[ui.tab]()}
+
+/* ============ ACTIONS ============ */
+function setLog(d,id,patch){const o={status:'open',amount:null,reason:null,...(log(d,id)||{}),...patch};(S.logs[d]=S.logs[d]||{})[id]=o;
+  upsert('discipline_logs','log_date,rule_id',{log_date:d,rule_id:id,status:o.status,amount:o.amount,reason:o.reason,updated_at:new Date().toISOString()})}
+function setDay(d,patch){const o={committed_at:null,day_off:false,...(S.days[d]||{}),...patch};S.days[d]=o;upsert('discipline_days','log_date',{log_date:d,committed_at:o.committed_at,day_off:o.day_off})}
+function putRule(r){const i=S.rules.findIndex(x=>x.id===r.id);if(i<0)S.rules.push(r);else S.rules[i]=r;upsert('discipline_rules','id',r)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ACT={
+  tab:e=>{ui.tab=e.v;ui.edit=ui.retire=null;scrollTo(0,0)},
+  commit:()=>setDay(today,{committed_at:new Date().toISOString()}),
+  off:e=>{const d=e.v||today;setDay(d,{day_off:!(S.days[d]&&S.days[d].day_off)})},
+  mark:e=>{const r=S.rules.find(x=>x.id===e.id),l=log(e.d,e.id)||{},undo=l.status===e.v;ui.other=null;
+    setLog(e.d,e.id,{status:undo?'open':e.v,reason:null,...(r.target&&e.v==='kept'?{amount:undo?0:Math.max(+l.amount||0,+r.target)}:{}),...(r.target&&e.v==='missed'&&+l.amount>=+r.target?{amount:0}:{})})},
+  amt:e=>{const r=S.rules.find(x=>x.id===e.id),l=log(e.d,e.id)||{},a=Math.max(0,(+l.amount||0)+e.v*r.step);
+    setLog(e.d,e.id,{amount:a,...(a>=+r.target?{status:'kept',reason:null}:l.status==='missed'?{}:{status:'open'})})},
+  why:e=>{ui.other=null;setLog(e.d,e.id,{reason:(log(e.d,e.id)||{}).reason===e.v?null:e.v})},
+  other:e=>{ui.other=ui.other===e.id+e.d?null:e.id+e.d},
+  plan:()=>{ui.plan=true},
+  done:e=>{const t=S.todos.find(x=>x.id===e.id);if(t.done_on&&S.todos.filter(x=>!x.done_on).length>=MAX_TODOS)return toast('You already have three open. Finish one first.');t.done_on=t.done_on?null:today;upsert('discipline_todos','id',t)},
+  deltodo:e=>{S.todos=S.todos.filter(x=>x.id!==e.id);removeRow('discipline_todos',e.id)},
+  month:e=>{const d=dt(ui.month+'-01');d.setMonth(d.getMonth()+ +e.v);ui.month=iso(d).slice(0,7);ui.day=null;ui.fixing=false},
+  day:e=>{ui.day=ui.day===e.v?null:e.v;ui.fixing=false},
+  fixday:()=>{ui.fixing=!ui.fixing},
+  range:e=>{ui.range=e.v},
+  edit:e=>{ui.edit=e.v||null;ui.retire=null},
+  retire:e=>{if(ui.retire!==e.id){ui.retire=e.id;return}putRule({...S.rules.find(r=>r.id===e.id),ended_on:today});ui.edit=ui.retire=null;toast('Rule retired')},
+  retry:()=>load(),
+  copysql:async()=>{try{await navigator.clipboard.writeText($('#sql').textContent.trim());toast('Copied. Now paste it into Supabase.')}catch{const s=getSelection(),r=document.createRange();r.selectNodeContents($('#sqlbox'));s.removeAllRanges();s.addRange(r);toast('Press copy on the selected text.')}}
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(S&&iso(new Date())!==today){today=iso(new Date());render();toast('It’s a new day. Here’s today’s list.');return}
+  ACT[a]({...b.dataset});if(a!=='copysql'&&a!=='retry')render();
+  if(a==='other'||a==='plan'){const i=$('[data-form=why] input,[data-form=plan] textarea');if(i)i.focus()}});
+document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,k=f.dataset.form,v=(f.elements.v?f.elements.v.value:'').trim();
+  if(k==='todo'){if(!v)return;const t={id:uid(),title:v,created_on:today,done_on:null};S.todos.push(t);upsert('discipline_todos','id',t)}
+  if(k==='why'){setLog(f.dataset.d,f.dataset.id,{reason:v||null});ui.other=null}
+  if(k==='plan'){putRule({...S.rules.find(r=>r.id===f.dataset.id),plan:v||null});ui.plan=false}
+  if(k==='review'){if(!v)return;const w=monday(today);S.reviews[w]=v;upsert('discipline_reviews','week_start',{week_start:w,fix:v});toast('Saved. You’ll see it all next week.')}
+  if(k==='rule'){const e=f.elements,old=S.rules.find(r=>r.id===f.dataset.id),target=+e.target.value||null;
+    putRule({plan:null,sort:Math.max(0,...S.rules.map(r=>r.sort))+1,created_on:today,ended_on:null,...(old||{id:uid()}),name:e.name.value.trim(),category:e.category.value,target,unit:target?e.unit.value.trim()||null:null,step:target?+e.step.value||1:null,allow_na:e.allow_na.checked});ui.edit=null}
+  render()});
+
+/* ============ LOADING: nothing can be edited until your real data is in ============ */
+async function load(){
+  try{
+    const[rules,logs,days,td,rv]=await Promise.all([all('discipline_rules','sort,id'),all('discipline_logs','log_date,rule_id'),all('discipline_days','log_date'),all('discipline_todos','created_on,id'),all('discipline_reviews','week_start')]);
+    if(pending)return;
+    const L={},D={},R={};logs.forEach(l=>{(L[l.log_date]=L[l.log_date]||{})[l.rule_id]={status:l.status,amount:l.amount,reason:l.reason}});
+    days.forEach(d=>{D[d.log_date]={committed_at:d.committed_at,day_off:d.day_off}});rv.forEach(r=>{R[r.week_start]=r.fix});
+    today=iso(new Date());S={rules,logs:L,days:D,todos:td,reviews:R};render()
+  }catch(e){console.error(e);S=null;$('#nav').hidden=true;
+    const setup=e.code==='PGRST205'||e.code==='42P01'||e.code==='42501';
+    $('#top').innerHTML=`<h1>${setup?'One-time setup':'Can’t reach your data'}</h1>`;
+    $('#app').innerHTML=setup?`<ol><li>Copy the setup script.<br><button class="primary" style="margin-top:8px" data-act="copysql">Copy script</button></li><li><a href="https://supabase.com/dashboard/project/vdoclesxpvxdgkbuzspc/sql/new" target="_blank" rel="noopener">Open the Supabase SQL editor</a>, paste it in and press Run.</li><li>Come back here.<br><button style="margin-top:8px" data-act="retry">I ran it, check again</button></li></ol><p class="sm muted" style="margin:16px 0 8px">It only adds new tables. Your trading, routine and CRM data isn’t touched.</p><pre id="sqlbox">${esc($('#sql').textContent.trim())}</pre>`
+    :`<p style="margin-bottom:14px">Your saved history is safe. Editing is off until the connection is back.</p><button class="primary" data-act="retry">Try again</button><p class="sm muted" style="margin-top:14px">${esc(e.message)}</p>`}}
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();
+  else if(S&&!pending&&(iso(new Date())!==today||Date.now()-hid>60000)){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value))load()}});
+load();
+</script>
+</body>
+</html>
