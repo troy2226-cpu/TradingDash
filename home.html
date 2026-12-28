@@ -134,11 +134,12 @@ async function trading(today){
   const rows=await read(TRADE_DB,'lt_tracker?select=day,p,a');
   if(!rows.length)return'<p class="muted">Nothing entered in your long-term trackers yet.</p>';
   const a=nextGoal(rows,'',25,today),b=nextGoal(rows,'B|',20,today),w=weekPerDay(rows);
-  const plan=String((rows.find(r=>r.day==='GP|gp-play')||{}).p||'').trim();
+  const typed=k=>{const v=String((rows.find(r=>r.day==='GP|'+k)||{}).p||'').trim();return`<p class="play">${v?esc(v):'<span class="muted">Not filled in yet</span>'}</p>`};
   const pct=(amt,play)=>play>0?Math.round(amt/play*1000)/10+'% of play':'';
   const goals=[['Goal 1','Long-Term Tracker 1',a.goal,a.play,a.bal],['Goal 2','Long-Term Tracker 2',b.goal,b.play,b.bal],['Goal 3','Per day needed this week',w,a.play,a.bal]];
   return`<p class="muted">Daily Game Plan for ${nice(a.d)}</p>
-  <h3>Today’s play</h3><p class="play">${plan?esc(plan):'<span class="muted">Not filled in yet</span>'}</p>
+  <h3>Today’s play</h3>${typed('gp-play')}
+  <h3>Compound growth play</h3>${typed('gp-play2')}
   <h3>Day goals</h3><ul class="plan">${goals.map(([n,src,amt,play],i)=>`<li><div class="grow"><b>${n}</b><div class="sm muted">${src}</div></div><div class="amt"><b class="${i<2?'good':'week'}">${amt==null?'–':money(amt)}</b><div class="sm muted">${amt==null?'Set a weekly goal':pct(amt,play)}</div></div></li>`).join('')}</ul>
   <h3>Total if you hit it</h3><dl class="facts">${goals.map(([n,,amt,,bal])=>`<dt>${n}</dt><dd>${amt==null?'–':money(bal+amt)}</dd>`).join('')}</dl>
   <h3>Risk</h3><dl class="facts"><dt>Play size</dt><dd>${money(a.play)}</dd><dt>Stop at -20% of play</dt><dd class="late">${money(-a.play*.2)}</dd></dl>`}
