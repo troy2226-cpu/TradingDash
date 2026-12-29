@@ -40,7 +40,7 @@ nav button[aria-current=page]{color:var(--text);border-bottom-color:var(--warn)}
 h3{font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--muted);margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 h3+.facts{margin-top:8px}h3+ul{margin-top:0}
 .play{font-size:18px;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
-.amt{text-align:right;font-variant-numeric:tabular-nums}.amt>b{font:700 28px/1.1 'Barlow Condensed',Inter,sans-serif}
+.goal{margin-top:4px;font-variant-numeric:tabular-nums}.goal>b{font:700 40px/1.1 'Barlow Condensed',Inter,sans-serif}.goal+.facts{margin-top:8px}
 h3.first{margin-top:0;padding-top:0;border-top:0}
 .note{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;height:210px;overflow:auto;overscroll-behavior:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
 .accts{max-height:560px;overflow:auto;margin-top:8px}
@@ -133,10 +133,8 @@ async function trading(today){
   const goals=[['Goal 1','Long-Term Tracker 1',a.goal,a.play,a.bal],['Goal 2','Compounded Plays',b.goal,b.play,b.bal]];
   return`<p class="muted">Daily Game Plan for ${nice(a.d)}</p>
   <h3>Today’s play</h3>${typed('gp-play')}
-  <h3>Compound growth play</h3>${typed('gp-play2')}
-  <h3>Day goals</h3><ul class="plan">${goals.map(([n,src,amt,play])=>`<li><div class="grow"><b>${n}</b><div class="sm muted">${src}</div></div><div class="amt"><b class="good">${money(amt)}</b><div class="sm muted">${pct(amt,play)}</div></div></li>`).join('')}</ul>
-  <h3>Total if you hit it</h3><dl class="facts">${goals.map(([n,,amt,,bal])=>`<dt>${n}</dt><dd>${money(bal+amt)}</dd>`).join('')}</dl>
-  <h3>Risk</h3><dl class="facts"><dt>Play size</dt><dd>${money(a.play)}</dd><dt>Stop at -20% of play</dt><dd class="late">${money(-a.play*.2)}</dd></dl>`}
+  ${goals.map(([n,src,amt,play,bal])=>`<h3>${n}: ${src}</h3><p class="goal"><b class="good">${money(amt)}</b> <span class="sm muted">${pct(amt,play)}</span></p>
+  <dl class="facts"><dt>Per play</dt><dd>${money(play)}</dd><dt>Stop at -20% per play</dt><dd class="late">${money(-play*.2)}</dd><dt>Total if you hit it</dt><dd>${money(bal+amt)}</dd></dl>`).join('')}`}
 
 /* ============ CRM: your sell note, then accounts overdue or due today. Connection and account names come from the CRM page ============ */
 const C={db:null,list:[],data:null,edit:null,saving:false};
